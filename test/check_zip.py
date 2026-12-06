@@ -4,9 +4,11 @@ from, game.json and release/: the zip's CRCs, the NRO and every release file by 
 (against the build's reference SHA-256 when the manifest has them), every game_root file byte for byte (the ones
 game.json "skip" names left out), and every .lz4b entry's blocks decompressed and compared with the original.
 
-  python test/check_zip.py <zip> <game folder>
+  python test/check_zip.py <zip> <game folder> [--disc2 <disc 2's folder>]
 
-Needs the lz4 module (pip's lz4). Game data: never commit or share the zip.
+Needs the lz4 module (pip's lz4) when game.json packs files. Game data: never commit or share the zip.
+MPayne3-nx-installer (2026-12-05): --disc2 checks a two-disc game's second disc too (game.json "disc2": every file
+under its folder byte for byte, its "skip" left out); lz4 is imported only when game.json "lz4" names files.
 """
 import hashlib
 import json
@@ -15,8 +17,6 @@ import re
 import struct
 import sys
 import zipfile
-
-import lz4.block
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -53,6 +53,7 @@ def check_lz4b(z, info, original):
             for i, stored in enumerate(sizes):
                 length = block if i + 1 < count else size - i * block
                 data = f.read(stored)
+                import lz4.block  # only for a game that packs files
                 raw = data if stored == length else lz4.block.decompress(data, uncompressed_size=length)
                 if raw != o.read(length):
                     raise AssertionError(f'block {i} differs')
@@ -60,7 +61,13 @@ def check_lz4b(z, info, original):
 
 
 def main():
-    zip_path, game = sys.argv[1], sys.argv[2]
+    args = sys.argv[1:]
+    disc2 = None
+    if '--disc2' in args:
+        at = args.index('--disc2')
+        disc2 = args[at + 1]
+        del args[at:at + 2]
+    zip_path, game = args[0], args[1]
     cfg = json.load(open(os.path.join(HERE, 'game.json'), encoding='utf-8'))
     manifest = json.load(open(os.path.join(HERE, 'release', 'manifest.json'), encoding='utf-8'))
     xex_sha = file_sha(os.path.join(game, 'default.xex'))
@@ -115,6 +122,24 @@ def main():
                     raise SystemExit(f'FAIL: {entry} differs from {rel}')
         print(f'game_root: {count} files right' +
               (f'; packed {packed_in / 1048576:.0f} MB -> {packed_out / 1048576:.0f} MB' if packed_in else ''))
+        if cfg.get('disc2'):
+            if not disc2:
+                raise SystemExit('FAIL: game.json has "disc2": give its folder with --disc2')
+            folder = root + cfg['disc2']['folder'] + '/'
+            skip2 = [re.compile(f'^(?:{p})$', re.I) for p in cfg['disc2'].get('skip', [])]
+            count2 = 0
+            for dirpath, _, files in os.walk(disc2):
+                for f in sorted(files):
+                    original = os.path.join(dirpath, f)
+                    rel = os.path.relpath(original, disc2).replace(os.sep, '/')
+                    if any(r.match(rel) for r in skip2):
+                        if folder + rel in names:
+                            raise SystemExit(f'FAIL: disc 2: {rel} should have been left out')
+                        continue
+                    count2 += 1
+                    if folder + rel not in names or entry_sha(z, folder + rel) != file_sha(original):
+                        raise SystemExit(f'FAIL: {folder + rel} is missing or differs from disc 2: {rel}')
+            print(f'{folder}: {count2} files right')
     print('OK')
 
 

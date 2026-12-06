@@ -109,7 +109,8 @@ self.onmessage = async ({ data }) => {
         pool.run({ bytes, level }, [bytes.buffer]).then((r) => r.bytes)),
     };
     const report = await buildPackage({
-      game, manifest, files: gameFiles(data.entries), dlc: gameFiles(data.dlc || []), fetchRelease, tools, sink,
+      game, manifest, files: gameFiles(data.entries), disc2: gameFiles(data.disc2 || []), dlc: gameFiles(data.dlc || []),
+      fetchRelease, tools, sink,
       compile: data.compile !== false,
       events: {
         log: (text) => postMessage({ type: 'log', text }),

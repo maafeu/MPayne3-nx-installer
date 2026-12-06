@@ -46,11 +46,13 @@ def sha256(data):
 
 
 def find_shader_headers(data):
-    """The port's tools/renut_shader_dump.py find_shader_headers (aligned), which made its dump."""
+    """The port's tools/renut_shader_dump.py find_shader_headers, at every offset (that one keeps the aligned ones)."""
     hdrs = []
     for m in re.finditer(rb'\x10\x2a\x11', data):
         o = m.start()
-        if o % 4 or o + 0x24 > len(data):
+        # MPayne3-nx-installer (2026-12-05): every offset, as lib/sources.js's imageContainers (23 of Max Payne 3's 34
+        # shaders in default.xex are not at a multiple of 4)
+        if o + 0x24 > len(data):
             continue
         virt, phys = struct.unpack_from('>II', data, o + 4)
         ct, dt, so = struct.unpack_from('>III', data, o + 0x10)

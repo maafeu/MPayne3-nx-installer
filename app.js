@@ -2,17 +2,22 @@
 // extracted to, and the DLC packages if the port takes them; worker.js makes the Switch package from them (the shaders,
 // the LZ4-packed files: lib/install.js) and sw.js serves it as a download. Everything game-specific comes from
 // game.json and release/manifest.json.
+// MPayne3-nx-installer (2026-12-05): a second disc for a two-disc game (game.json "disc2"), and the steps numbered as
+// shown.
 // From rr6-nx-installer's and kameo-nx-installer's app.js (bejeweled3-nx-installer's, ChanseyIsTheBest;
 // nfsmw-nx-installer's download flow, StevensND; GPL-3.0).
 import { listXiso } from './lib/xiso.js';
 
 const $ = (id) => document.getElementById(id);
 const folderInput = $('folder'), isoInput = $('iso'), chosen = $('chosen'), detected = $('detected');
+const folder2Input = $('folder2'), iso2Input = $('iso2'), chosen2 = $('chosen2'), detected2 = $('detected2');
 const dlcInput = $('dlc'), dlcFolderInput = $('dlc-folder'), dlcChosen = $('dlc-chosen'), dlcDetected = $('dlc-detected');
 const create = $('create'), compileBox = $('compile'), bar = $('bar'), logBox = $('log');
 const manifest = fetch('./release/manifest.json').then((r) => r.json());
 const game = fetch('./game.json').then((r) => r.json());
 let entries = null;
+let entries2 = null;  // disc 2's, when game.json has "disc2"
+let gameConfig = null;
 let dlc = [];  // [{ path (under dlc/), size, file }]
 let busy = false;
 let downloadFrame = null;
@@ -22,8 +27,16 @@ game.then((g) => {
   document.title = `${g.package} web installer`;
   for (const el of document.querySelectorAll('[data-game]')) el.textContent = g[el.dataset.game];
   for (const el of document.querySelectorAll('[data-text]')) el.innerHTML = g.texts?.[el.dataset.text] || '';
+  gameConfig = g;
   $('dlc-step').hidden = !g.dlc;
+  $('disc2-step').hidden = !g.disc2;
   $('compile-row').hidden = !g.shaders;
+  $('lz4-note').hidden = !(g.lz4 || []).length;
+  $('lz4-older').hidden = !(g.lz4 || []).length;
+  let step = 0;
+  for (const h of document.querySelectorAll('h2[data-step]')) {
+    if (!h.closest('section').hidden) h.textContent = `${++step}. ${h.textContent}`;
+  }
   create.textContent = `Create ${g.package}.zip`;
   manifest.then((m) => { $('version').textContent = `version ${m.version}`; });
 });
@@ -52,7 +65,7 @@ function show(state, text, box = detected) {
 }
 
 function updateCreate() {
-  create.disabled = busy || !entries;
+  create.disabled = busy || !entries || (!!gameConfig?.disc2 && !entries2);
 }
 
 // list: [{ path (in the game), size, file, offset (in a disc image) }]
@@ -82,6 +95,24 @@ async function choose(list, what) {
   }
   show('good', `${g.title} (${build.edition}), supported.`);
   entries = list;
+  updateCreate();
+}
+
+// Disc 2 (game.json "disc2"): its files go to switch/<package>/<disc2.folder>/ as they are. It is checked by the files
+// it needs (disc2.needs: a marker file only disc 2 has), not by its default.xex (which differs from disc 1's).
+async function chooseDisc2(list, what) {
+  entries2 = null;
+  updateCreate();
+  const g = await game;
+  const total = list.reduce((n, e) => n + e.size, 0);
+  chosen2.textContent = `${what}: ${list.length} files, ${formatSize(total)}`;
+  const missing = (g.disc2.needs || []).filter((p) => !list.some((e) => new RegExp(`^(?:${p})$`, 'i').test(e.path)));
+  if (missing.length) {
+    show('bad', `This is not the whole of disc 2 (missing: ${missing.map((p) => p.replace(/\\/g, '')).join(', ')}).`, detected2);
+    return;
+  }
+  show('good', `Disc 2 of ${g.title}: it will go to switch/${g.package}/${g.disc2.folder}/.`, detected2);
+  entries2 = list;
   updateCreate();
 }
 
@@ -153,6 +184,33 @@ isoInput.addEventListener('change', async (event) => {
   }
 });
 
+folder2Input.addEventListener('change', async (event) => {
+  const files = [...event.target.files];
+  event.target.value = '';
+  if (!files.length) return;
+  await chooseDisc2(files.map((file) => ({ path: file.webkitRelativePath.split('/').slice(1).join('/'), size: file.size, file })),
+                    files[0].webkitRelativePath.split('/')[0]);
+});
+
+iso2Input.addEventListener('change', async (event) => {
+  const [file] = event.target.files;
+  event.target.value = '';
+  if (!file) return;
+  const read = async (offset, length) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
+  try {
+    const files = await listXiso(read, file.size);
+    if (!files) {
+      entries2 = null;
+      updateCreate();
+      show('bad', `${file.name} is not an Xbox 360 disc image.`, detected2);
+      return;
+    }
+    await chooseDisc2(files.map((f) => ({ path: f.path, size: f.size, file, offset: f.offset })), file.name);
+  } catch (error) {
+    show('bad', error.message, detected2);
+  }
+});
+
 // The zip is served by sw.js as a normal browser download, streamed while it is being made.
 async function downloadHelper() {
   if (!('serviceWorker' in navigator)) throw new Error('this browser cannot stream a download (no service workers)');
@@ -169,7 +227,7 @@ const helper = downloadHelper();
 helper.catch(() => {});
 
 create.addEventListener('click', async () => {
-  if (!entries || busy) return;
+  if (!entries || busy || (gameConfig?.disc2 && !entries2)) return;
   let controller;
   try {
     controller = await helper;
@@ -223,5 +281,5 @@ create.addEventListener('click', async () => {
     log(`Error: ${event.message}`, true);
     finish();
   };
-  worker.postMessage({ entries, dlc, compile: compileBox.checked, port: channel.port1 }, [channel.port1]);
+  worker.postMessage({ entries, disc2: entries2 || [], dlc, compile: compileBox.checked, port: channel.port1 }, [channel.port1]);
 });

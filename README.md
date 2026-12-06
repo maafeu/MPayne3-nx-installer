@@ -1,3 +1,40 @@
+# MPayne3-nx-installer
+
+The web installer page of MPayne3-nx (Max Payne 3, Xbox 360, on the Nintendo Switch), made from
+renut_nx_ultimate_installer (below). It builds the Switch package from the player's own two discs, in their browser.
+**Not released yet** (2026-12-05): see "State" below.
+
+What differs from the template:
+
+- **Two discs** (`game.json` `"disc2"`): a second step takes disc 2 (an `.iso` or its folder, told from disc 1 by
+  `common/disc2.txt`), and its files go to `switch/MPayne3/disc2/` as they are (lib/install.js, app.js, index.html).
+  serve.py `--test-disc2 <folder>` and test/browser.html pass it in tests; `test/check_zip.py --disc2 <folder>` checks
+  it.
+- **The shaders' records**: 3,795 of the port's 3,829 shaders are in the effect files (.fxc) of disc 1's `common.rpf`,
+  each a raw deflate stream. MPayne3-nx's `tools/mpayne3_shader_files.py` writes the records (224 of them, 2.41 MB to
+  read); the page decodes them with the new `"deflate"` coding (`DecompressionStream('deflate-raw')`, lib/sources.js).
+  The archive's encrypted table of contents is read only by that tool, on the PC: the records hold offsets and
+  hashes, so the page needs no key.
+- **default.xex scanned at every offset**: 23 of the 34 shaders there do not start at a multiple of 4
+  (lib/sources.js `imageContainers`, tools/make_release.py).
+- Nothing is packed with LZ4 (`"lz4": []`): the archives are compressed inside already, packing saves about 8 %, and
+  every read would pay a decode on the console's CPU (MPayne3-nx docs/MPayne3-notes.md, "Media").
+- py/ and release/shader_common.h are the port's (`python tools/sync_from_base.py --base <MPayne3-nx>`).
+- The icon is the port's cover art.
+
+## State
+
+- **The WebAssembly translator and uam must be rebuilt from MPayne3-nx** before a release: wasm/renut_hlsl and wasm/uam
+  are the template's, built from an older base. The port's translator (the base's of 2026-12-01: ports 416 and 417,
+  asura-nx's vertex inputs) emits code the template's does not, and release/shader_common.h is already the port's.
+  That needs Emscripten 6.0.11 (`wasm/src/*/build_wasm_*.sh`), and test/full_node.mjs needs Node: neither is on the PC
+  this was prepared on, and downloading them is the owner's decision.
+- **The release NRO**: MPayne3-nx built with `-DBANJO_RENUT_RELEASE_SHADERS=ON` (tools/build_switch_release.bat), then
+  `python tools/make_release.py --port <MPayne3-nx> --nro <its NRO> --game <disc 1> --records
+  <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --version 1.0.0`.
+- Not published. Before publishing: no game data in release/ (the NRO of a release build carries no game shader; the
+  manifest holds hashes and offsets only) and no personal details.
+
 # renut_nx_ultimate_installer
 
 The web installer for ports made from the ultimate base ([renut_nx_ultimate_base](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base)).

@@ -8,6 +8,8 @@ test/browser.html: the browser test reads your game files from there without loa
 on your own computer: the server listens on 127.0.0.1 only.
 --test-packages (renut-nx, 2026-11-01) serves a folder's files at /_pkg/ and their names at /_pkg_list: the title update
 and DLC packages test/browser.html gives the worker.
+--test-disc2 <folder> (MPayne3-nx-installer, 2026-12-05) serves disc 2's folder at /_disc2/ and its file list at
+/_disc2_list, as --test-files does for disc 1 (a game of two discs: game.json "disc2").
 --test-out <file> (rr6-nx-installer, 2026-11-10): POST /_test_write?offset=N writes the request's body at offset N of that
 file (truncated at offset 0): test/browser.html saves the zip there as it streams, for test/check_zip.py."""
 import functools
@@ -24,6 +26,7 @@ TYPES = {'.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'applicat
 class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, **TYPES}
     test_files = None
+    test_disc2 = None
     test_packages = None
     test_out = None
 
@@ -32,7 +35,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def test_path(self):
-        for prefix, folder in (('/_test/', self.test_files), ('/_pkg/', self.test_packages)):
+        for prefix, folder in (('/_test/', self.test_files), ('/_disc2/', self.test_disc2), ('/_pkg/', self.test_packages)):
             if not folder or not self.path.startswith(prefix):
                 continue
             relative = urllib.parse.unquote(self.path[len(prefix):].split('?')[0])
@@ -82,13 +85,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
-        if self.test_files and self.path.split('?')[0] == '/_test_list':
+        listed = {'/_test_list': self.test_files, '/_disc2_list': self.test_disc2}.get(self.path.split('?')[0])
+        if listed:
             # banjo-nx-installer: the test folder's files (path, size) for test/browser.html
             files = []
-            for folder, _, names in os.walk(self.test_files):
+            for folder, _, names in os.walk(listed):
                 for name in names:
                     full = os.path.join(folder, name)
-                    files.append({'path': os.path.relpath(full, self.test_files).replace(os.sep, '/'),
+                    files.append({'path': os.path.relpath(full, listed).replace(os.sep, '/'),
                                   'size': os.path.getsize(full)})
             body = json.dumps(sorted(files, key=lambda f: f['path'])).encode()
             self.send_response(200)
@@ -134,6 +138,10 @@ if __name__ == '__main__':
     if '--test-files' in args:
         at = args.index('--test-files')
         Handler.test_files = args[at + 1]
+        del args[at:at + 2]
+    if '--test-disc2' in args:
+        at = args.index('--test-disc2')
+        Handler.test_disc2 = args[at + 1]
         del args[at:at + 2]
     if '--test-out' in args:
         at = args.index('--test-out')

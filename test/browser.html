@@ -24,6 +24,10 @@ const log = (text, cls = '') => { const d = document.createElement('div'); d.tex
 const list = await (await fetch('/_test_list')).json();
 const entries = list.map((f) => ({ path: f.path, size: f.size, url: `/_test/${f.path.split('/').map(encodeURIComponent).join('/')}` }));
 log(`${entries.length} test files, ${(entries.reduce((n, e) => n + e.size, 0) / 1048576).toFixed(0)} MB`);
+// MPayne3-nx-installer (2026-12-05): disc 2 of a two-disc game, from serve.py --test-disc2 (none without it)
+const list2 = await fetch('/_disc2_list').then((r) => (r.ok ? r.json() : []), () => []);
+const disc2 = list2.map((f) => ({ path: f.path, size: f.size, url: `/_disc2/${f.path.split('/').map(encodeURIComponent).join('/')}` }));
+if (disc2.length) log(`disc 2: ${disc2.length} files, ${(disc2.reduce((n, e) => n + e.size, 0) / 1048576).toFixed(0)} MB`);
 
 const channel = new MessageChannel();
 const port = channel.port2;
@@ -74,7 +78,7 @@ worker.onmessage = ({ data }) => {
 };
 worker.onerror = (e) => log(`worker error: ${e.message}`, 'bad');
 const compile = new URLSearchParams(location.search).get('compile') !== '0';
-worker.postMessage({ entries, dlc: [], compile, port: channel.port1 }, [channel.port1]);
+worker.postMessage({ entries, disc2, dlc: [], compile, port: channel.port1 }, [channel.port1]);
 const ok = await done;
 await writes;
 log(ok ? `TEST ZIP WRITTEN: ${written} bytes in ${((performance.now() - started) / 1000).toFixed(0)} s` : 'TEST FAILED', ok ? 'good' : 'bad');

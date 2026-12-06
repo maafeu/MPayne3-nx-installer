@@ -46,6 +46,23 @@
     X(Normal,    1, 27)
 #endif
 
+// asura-nx (v1.0.0): POSITION5-7 at locations 29-31 outside the morph set (UE3 vertex shaders read them), which fills
+// the 32 inputs. A compile-time switch for the translator and the host alike, 0 by default here (renut-ultimate's
+// hardening: the host adds every row a shader does not read as a zero-stream input, render/vertex_format.cpp, so the
+// rows on by default would give every pipeline three more attributes); a port whose shaders read them defines it 1
+// (then rebuild the shader cache and the host).
+#ifndef RENUT_VERTEX_INPUTS_POSITION5_7
+#define RENUT_VERTEX_INPUTS_POSITION5_7 0
+#endif
+#if !defined(RENUT_VERTEX_INPUTS_MORPH) && RENUT_VERTEX_INPUTS_POSITION5_7
+#define RENUT_VERTEX_INPUTS_29_31(X) \
+    X(Position,  5, 29) \
+    X(Position,  6, 30) \
+    X(Position,  7, 31)
+#else
+#define RENUT_VERTEX_INPUTS_29_31(X)
+#endif
+
 // SPIR-V vertex input locations for reNut, shared with its host input-layout
 // builder. Covers every vertex element N&B's shaders declare. Like reblue's
 // above, only a define: the recompiler reads it under RENUT_RECOMP.
@@ -74,7 +91,8 @@
     X(TexCoord,  9, 21) \
     X(TexCoord, 10, 22) \
     RENUT_VERTEX_INPUTS_23_27(X) \
-    X(Tangent,   1, 28)  /* rr6-nx (23 there) */
+    X(Tangent,   1, 28)  /* rr6-nx (23 there) */ \
+    RENUT_VERTEX_INPUTS_29_31(X)
 
 // SPEC_CONSTANTS_ONLY keeps the HLSL below out of host C++ TUs, which IntelliSense would otherwise parse.
 #if (!defined(__cplusplus) || defined(__INTELLISENSE__)) && !defined(SHADER_COMMON_SPEC_CONSTANTS_ONLY)
@@ -305,10 +323,14 @@ float renutPWLGammaToLinear(float gamma)
 {
     gamma = saturate(gamma);
     const bool high = gamma >= 96.0 / 255.0;
-    const float scale = select(high, select(gamma >= 192.0 / 255.0, 8.0 / 1024.0, 4.0 / 1024.0),
-                               select(gamma >= 64.0 / 255.0, 2.0 / 1024.0, 1.0 / 1024.0));
-    const float offset = select(high, select(gamma >= 192.0 / 255.0, -1024.0, -256.0),
-                                select(gamma >= 64.0 / 255.0, -64.0, 0.0));
+    // Port 416 (gears-nx's of 2026-11-20): the literals float (f). select() of literals alone is double in DXC: fp64 in
+    // every gamma fetch (a small fraction of the float rate on Maxwell and the PC's GPUs). The same results: 192.0f /
+    // 255.0f and 64.0f / 255.0f are the first floats at or above the double thresholds, so a float gamma compares the
+    // same way; the scales and offsets are powers of two.
+    const float scale = select(high, select(gamma >= 192.0f / 255.0f, 8.0f / 1024.0f, 4.0f / 1024.0f),
+                               select(gamma >= 64.0f / 255.0f, 2.0f / 1024.0f, 1.0f / 1024.0f));
+    const float offset = select(high, select(gamma >= 192.0f / 255.0f, -1024.0f, -256.0f),
+                                select(gamma >= 64.0f / 255.0f, -64.0f, 0.0f));
     float value = gamma * (255.0 * 1024.0) * scale + offset;  // not "linear": an HLSL keyword
     value += trunc(value * scale);
     return value * (1.0 / 1023.0);
@@ -348,13 +370,13 @@ float renutTextureScale(uint resourceDescriptorIndex)
 {
     const uint code = (resourceDescriptorIndex >> RENUT_RESOLUTION_SCALE_SHIFT) & 7u;
     // banjo-nx: select(), not a chain of ?: (a branch each; the code is the descriptor's, known only at run time).
-    return select(code == 1u, 2.0 / 3.0,
-           select(code == 2u, 1.5,
-           select(code == 3u, 2.0,
-           select(code == 4u, 3.0,
-           select(code == 5u, 4.0,
-           select(code == 6u, 6.0,
-           select(code == 7u, 4.0 / 3.0, 1.0)))))));
+    return select(code == 1u, 2.0f / 3.0f,  // port 416: float literals (2/3 and 4/3 round to the same floats)
+           select(code == 2u, 1.5f,
+           select(code == 3u, 2.0f,
+           select(code == 4u, 3.0f,
+           select(code == 5u, 4.0f,
+           select(code == 6u, 6.0f,
+           select(code == 7u, 4.0f / 3.0f, 1.0f)))))));
 }
 
 // A scaled texture's guest width and height from its host ones.
@@ -641,6 +663,16 @@ float4 tfetchStackedLevel(uint resourceDescriptorIndex, uint samplerDescriptorIn
         coords.weight);
 }
 
+// Port 417 (sleeping-dogs-nx's Xenos LOD rules): the computed LOD plus a bias, for stacked, 3D and cube fetches too.
+float4 tfetchStackedBias(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord, float3 offset, float bias)
+{
+    Texture2DArray<float4> texture = getStackedTexture(resourceDescriptorIndex);
+    SamplerState samplerState = g_SamplerDescriptorHeap[samplerDescriptorIndex];
+    StackedCoords coords = getStackedCoords(resourceDescriptorIndex, texCoord, offset);
+    return lerp(texture.SampleBias(samplerState, coords.coord0, bias), texture.SampleBias(samplerState, coords.coord1, bias),
+        coords.weight);
+}
+
 // 3D fetches with the instruction's texel offset (Xenos applies it natively).
 float4 tfetch3D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord, float3 offset)
 {
@@ -658,6 +690,15 @@ float4 tfetch3DLevel(uint resourceDescriptorIndex, uint samplerDescriptorIndex, 
             resourceDescriptorIndex, samplerDescriptorIndex);
     return renutSigns(getTexture3D(resourceDescriptorIndex).SampleLevel(g_SamplerDescriptorHeap[samplerDescriptorIndex],
         texCoord + offset / getTexture3DSize(resourceDescriptorIndex), lod), resourceDescriptorIndex, samplerDescriptorIndex);
+}
+
+float4 tfetch3DBias(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord, float3 offset, float bias)
+{
+    if (isStackedTexture(resourceDescriptorIndex))
+        return renutSigns(tfetchStackedBias(resourceDescriptorIndex, samplerDescriptorIndex, texCoord, offset, bias),
+            resourceDescriptorIndex, samplerDescriptorIndex);
+    return renutSigns(getTexture3D(resourceDescriptorIndex).SampleBias(g_SamplerDescriptorHeap[samplerDescriptorIndex],
+        texCoord + offset / getTexture3DSize(resourceDescriptorIndex), bias), resourceDescriptorIndex, samplerDescriptorIndex);
 }
 
 // Fetches with denormalized coordinates (texCoordDenorm) address texels; sample with UVs instead.
@@ -710,6 +751,12 @@ float4 tfetchCubeLevel(uint resourceDescriptorIndex, uint samplerDescriptorIndex
         cubeMapData.cubeMapDirections[texCoord.z], lod), resourceDescriptorIndex, samplerDescriptorIndex);
 }
 
+float4 tfetchCubeBias(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord, inout CubeMapData cubeMapData, float bias)
+{
+    return renutSigns(g_TextureCubeDescriptorHeap[renutDescriptor(resourceDescriptorIndex)].SampleBias(g_SamplerDescriptorHeap[samplerDescriptorIndex],
+        cubeMapData.cubeMapDirections[texCoord.z], bias), resourceDescriptorIndex, samplerDescriptorIndex);
+}
+
 // Xenos rcpf / rsqf: infinities become 0 rather than clamping to FLT_MAX.
 // banjo-nx: select(), not ?: (HLSL 2021 short-circuits ?:, which DXC writes as a branch).
 float rcpf(float value)
@@ -757,9 +804,9 @@ bool banjoAlphaFailsEarlyRt(float alpha, uint func, float reference)
 // horizontal neighbour), then of that pair along y.
 void banjoEarlyAlphaQuad(bool fails)
 {
-    const float f = select(fails, 1.0, 0.0);
+    const float f = select(fails, 1.0f, 0.0f);  // port 416: float literals
     const float dx = ddx_fine(f);
-    const float pair = select(and(f == 1.0, dx == 0.0), 1.0, 0.0);
+    const float pair = select(and(f == 1.0, dx == 0.0), 1.0f, 0.0f);
     const float dy = ddy_fine(pair);
     if (pair == 1.0 && dy == 0.0)
         discard;
@@ -799,6 +846,12 @@ void banjoBlendSkip(float4 c)
 // target of bias 5 with an alpha scale of 1/32. The colour stays as exported in the host's float target: its blends come out
 // the same but for that scale, and what reads the target knows it.
 [[vk::constant_id(925)]] const uint g_banjoTargetBias = 0;
+// blur-nx (2026-11-17, blur_renut_target_bias_rgb; the menu backdrop): 1 scales the colour channels by the bias as well, as
+// the GPU scales everything the shader exports. Blur blurs its menu backdrop through 320x180 16_16_16_16_FLOAT targets of
+// bias 5, each pass resolved with exponent bias 11 and read by a shader that multiplies by 2^-16: on the console the three
+// cancel, here each pass came out 32 times too dark and the backdrop black. What reads a target then gets the scaled
+// colour, as on the console (the resolve applies its own exponent bias on top: blur_renut_resolve_exp_bias).
+[[vk::constant_id(927)]] const uint g_banjoTargetBiasRgb = 0;
 #endif
 // halo3-nx (2026-11-03): linear to Xenos' piecewise-linear gamma (slopes 1/4, 1/2, 1 and 2 in gamma against linear, the breaks
 // at 64, 96 and 192 of 255): the encode of a gamma target's writes, the inverse of renutPWLGammaToLinear (port 25).
@@ -810,13 +863,25 @@ float3 renutLinearToGamma(float3 l)
 float4 banjoTrim(float4 c, uint target)
 {
 #ifdef __spirv__
+    const uint bias = (g_banjoTargetBias >> (target * 6u)) & 0x3Fu;
+    const float biasScale = bias != 0u ? pow(2.0, float(int(bias << 26u) >> 26)) : 1.0;
+    // blur-nx (2026-11-17): the colour scaled first, as the GPU does before the format's encode (constant 927 above).
+    if (bias != 0u && g_banjoTargetBiasRgb != 0u)
+        c.xyz *= biasScale;
     if (((g_banjoTargetGamma >> target) & 1u) != 0u)
         c.xyz = renutLinearToGamma(c.xyz);
-    const uint bias = (g_banjoTargetBias >> (target * 6u)) & 0x3Fu;
     // Saturated: the alpha of the formats that use a bias is unorm on the console (2 bits in 2_10_10_10_FLOAT), and a blend
     // reads what the target can hold. A shader that does not divide its alpha by the bias would blend past 1 here.
+#if defined(DMC_TARGET_WIDE_ALPHA) && DMC_TARGET_WIDE_ALPHA
+    // dmc_devil-nx (DMC-11, dmc_renut_target_wide_alpha): bits 4-7 of constant 927, the 16_16_16_16 and
+    // 16_16_16_16_FLOAT targets, whose alpha is as wide as their colour: scaled, not saturated (the resolve divides it
+    // back). Only in a package made with DMC_TARGET_WIDE_ALPHA=1 (XenosRecomp); otherwise the line below, as before.
     if (bias != 0u)
-        c.w = saturate(c.w * pow(2.0, float(int(bias << 26u) >> 26)));
+        c.w = ((g_banjoTargetBiasRgb >> (target + 4u)) & 1u) != 0u ? c.w * biasScale : saturate(c.w * biasScale);
+#else
+    if (bias != 0u)
+        c.w = saturate(c.w * biasScale);
+#endif
     const uint m = (g_banjoOutputTrim >> (target * 4u)) & 0xFu;
     const float v = g_banjoTrimPoison != 0u ? 60000.0 : 0.0;
     return select(bool4((m & 1u) != 0u, (m & 2u) != 0u, (m & 4u) != 0u, (m & 8u) != 0u), float4(v, v, v, v), c);
@@ -825,8 +890,22 @@ float4 banjoTrim(float4 c, uint target)
 #endif
 }
 
+// culdcept-nx (2026-11-19): the alpha test at the 8-bit precision of the game's colour targets. Culdcept Saga draws its
+// models with ALPHAFUNC GREATEREQUAL and ALPHAREF 255 (threshold 1.0) and a white vertex colour: on the PC (and on any
+// GPU that interpolates perspective-correctly) the interpolated 1.0 comes out as 0.99999994 at scattered pixels, which
+// fail the test, and every model and the ground were speckled with holes (RenderDoc: those pixels "discarded" by the
+// pixel shader; the log's alpha tests: func 6 at 1.0, 1/255 and 0). The console shows no such holes. Rounding both sides
+// to the 8-bit grid (an ALPHAREF is k / 255) keeps every comparison the game makes exact at its targets' precision.
+// 0 (the base's default) is the plain float compare.
+#ifndef RENUT_ALPHA_TEST_UNORM8
+#define RENUT_ALPHA_TEST_UNORM8 0  // the base: off (a picture change: off-by-default.md section 1); culdcept-nx sets 1
+#endif
 void alphaTest(float alpha, uint func, float reference)
 {
+#if RENUT_ALPHA_TEST_UNORM8
+    alpha = round(alpha * 255.0);
+    reference = round(reference * 255.0);
+#endif
     const bool pass = select(func == 0u, false,
                       select(func == 1u, alpha < reference,
                       select(func == 2u, alpha == reference,
