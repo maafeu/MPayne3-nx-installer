@@ -32,6 +32,11 @@ What differs from the template:
 - **The release NRO**: MPayne3-nx built with `-DBANJO_RENUT_RELEASE_SHADERS=ON` (tools/build_switch_release.bat), then
   `python tools/make_release.py --port <MPayne3-nx> --nro <its NRO> --game <disc 1> --records
   <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --version 1.0.0`.
+- **Tested so far** (PC, a Chromium browser, 2026-12-05): test/sources.html, the page's own shader search over disc 1
+  served by `serve.py --test-files`, found 3,829 of the 3,829 shaders in 0.7 s; a two-disc zip from test/browser.html
+  (a scratch copy with the shaders off and a dummy NRO, three files of each disc) passed `test/check_zip.py --disc2`.
+  The page's console shows "An unknown error occurred when fetching the script" on load; the template's own page shows
+  it too.
 - Not published. Before publishing: no game data in release/ (the NRO of a release build carries no game shader; the
   manifest holds hashes and offsets only) and no personal details.
 
