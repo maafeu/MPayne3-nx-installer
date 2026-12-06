@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MPayne3-nx-installer: the shader sources test</title>
+  <style>
+    body { font: 14px/1.5 ui-monospace, monospace; background: #07111f; color: #eef6ff; margin: 20px; }
+    .bad { color: #ff6b6b; } .good { color: #5fd27f; }
+  </style>
+</head>
+<body>
+<h1>lib/sources.js on the served game</h1>
+<p>MPayne3-nx-installer (2026-12-05). Run <code>python serve.py 8193 . --test-files &lt;disc 1&gt;</code>, put a records
+  file (MPayne3-nx's tools/mpayne3_shader_files.py output, or a build's "shaders" entry) under the served folder and open
+  <code>/test/sources.html?records=&lt;its URL&gt;</code>. It runs the page's own gameContainers (default.xex through
+  lib/xex.js and wasm/lzx, then every record with its coding) and says how many shaders it found. No zip, no translator:
+  the part of the page that finds the shaders, alone. Game data: nothing is written.</p>
+<div id="log"></div>
+<script type="module">
+import createLzxModule from '../wasm/lzx.mjs';
+import { gameContainers, sha256 } from '../lib/sources.js';
+
+const logBox = document.getElementById('log');
+const log = (text, cls = '') => { const d = document.createElement('div'); d.textContent = text; d.className = cls; logBox.appendChild(d); };
+try {
+  const started = performance.now();
+  const recordsUrl = new URLSearchParams(location.search).get('records');
+  if (!recordsUrl) throw new Error('no ?records=');
+  const raw = await (await fetch(recordsUrl)).json();
+  // tools/mpayne3_shader_files.py's form { image_sha256, files } or a manifest build's { image_sha256, records }
+  const shaders = { image_sha256: raw.image_sha256 || [], records: raw.records || raw.files || [] };
+  const list = await (await fetch('/_test_list')).json();
+  const files = list.map((f) => ({
+    path: f.path,
+    size: f.size,
+    read: async (offset, length) => {
+      const url = `/_test/${f.path.split('/').map(encodeURIComponent).join('/')}`;
+      const r = await fetch(url, { headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      return new Uint8Array(await r.arrayBuffer());
+    },
+  }));
+  const xexFile = files.find((f) => f.path.toLowerCase() === 'default.xex');
+  if (!xexFile) throw new Error('no default.xex in the served folder');
+  const xex = await xexFile.read(0, xexFile.size);
+  log(`default.xex ${xex.length} bytes, SHA-256 ${(await sha256(xex)).slice(0, 16)}...`);
+  const lzx = await createLzxModule({ print: () => {}, printErr: () => {} });
+  const containers = await gameContainers(files, xex, shaders, lzx, (t) => log(t));
+  const want = new Set([...shaders.image_sha256, ...shaders.records.flatMap((r) => r.containers.map((c) => c.sha256))]);
+  log(`found ${containers.length} shaders of the ${want.size} listed in ${((performance.now() - started) / 1000).toFixed(1)} s`,
+      containers.length === want.size ? 'good' : 'bad');
+  document.title = containers.length === want.size ? 'DONE' : 'FAILED';
+} catch (error) {
+  log(`error: ${error.message}`, 'bad');
+  document.title = 'FAILED';
+}
+</script>
+</body>
+</html>
