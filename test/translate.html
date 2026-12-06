@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MPayne3-nx-installer: the translator test</title>
+  <style>
+    body { font: 14px/1.5 ui-monospace, monospace; background: #07111f; color: #eef6ff; margin: 20px; }
+    .bad { color: #ff6b6b; } .good { color: #5fd27f; }
+  </style>
+</head>
+<body>
+<h1>wasm/renut_hlsl on the served game</h1>
+<p>MPayne3-nx-installer (2026-12-05). Run <code>python serve.py 8193 . --test-files &lt;game folder&gt; --test-out
+  &lt;file&gt;</code> with release/manifest.json made (tools/make_release.py) and open <code>/test/translate.html</code>.
+  It finds the shaders as the page does (lib/sources.js) and runs the page's translator, wasm/renut_hlsl, over them in
+  the page's batches; every output file (<code>&lt;stem&gt;.hlsl</code>, <code>&lt;stem&gt;.txt</code>) goes to the
+  server's --test-out file as records of u16 name length, name, u32 data length, data (little-endian). Then
+  <code>python test/check_translate.py &lt;that file&gt; &lt;the native translator's HLSL dump&gt;
+  &lt;its shader_cache .cpp&gt;</code> compares them with the port's native translator. No Pyodide, no DXC: the
+  translator alone. The file is game data: never commit or share it.</p>
+<div id="log"></div>
+<script type="module">
+import createLzxModule from '../wasm/lzx.mjs';
+import createRenutHlslModule from '../wasm/renut_hlsl.mjs';
+import { gameContainers } from '../lib/sources.js';
+
+const logBox = document.getElementById('log');
+const log = (text, cls = '') => { const d = document.createElement('div'); d.textContent = text; d.className = cls; logBox.appendChild(d); };
+const BATCH = 400;  // as lib/build.js
+const quiet = () => ({ print: () => {}, printErr: () => {} });
+try {
+  const started = performance.now();
+  const manifest = await (await fetch('../release/manifest.json')).json();
+  const list = await (await fetch('/_test_list')).json();
+  const files = list.map((f) => ({
+    path: f.path,
+    size: f.size,
+    read: async (offset, length) => {
+      const url = `/_test/${f.path.split('/').map(encodeURIComponent).join('/')}`;
+      const r = await fetch(url, { headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      return new Uint8Array(await r.arrayBuffer());
+    },
+  }));
+  const xexFile = files.find((f) => f.path.toLowerCase() === 'default.xex');
+  const xex = await xexFile.read(0, xexFile.size);
+  const { sha256 } = await import('../lib/sources.js');
+  const xexSha = await sha256(xex);
+  const build = manifest.builds.find((b) => b.xex_sha256 === xexSha);
+  if (!build) throw new Error('release/manifest.json has no build for this default.xex');
+  const lzx = await createLzxModule(quiet());
+  const containers = await gameContainers(files, xex, build.shaders, lzx, (t) => log(t));
+  log(`${containers.length} containers`);
+  const tr = await createRenutHlslModule(quiet());
+  tr.FS.writeFile('/shader_common.h', new Uint8Array(await (await fetch('../release/shader_common.h')).arrayBuffer()));
+  const enc = new TextEncoder();
+  let written = 0, translated = 0;
+  for (let b = 0; b * BATCH < containers.length; ++b) {
+    const batch = containers.slice(b * BATCH, (b + 1) * BATCH);
+    const inDir = `/in${b}`, outDir = `/out${b}`;
+    tr.FS.mkdir(inDir);
+    batch.forEach((c, i) => tr.FS.writeFile(`${inDir}/${i}.bin`, c));
+    tr.callMain([inDir, outDir, '/shader_common.h']);
+    const names = tr.FS.readdir(outDir).filter((f) => f !== '.' && f !== '..').sort();
+    const parts = [];
+    let size = 0;
+    for (const n of names) {
+      const data = tr.FS.readFile(`${outDir}/${n}`);
+      const name = enc.encode(n);
+      const head = new Uint8Array(2 + name.length + 4);
+      const view = new DataView(head.buffer);
+      view.setUint16(0, name.length, true);
+      head.set(name, 2);
+      view.setUint32(2 + name.length, data.length, true);
+      parts.push(head, data);
+      size += head.length + data.length;
+      if (n.endsWith('.hlsl')) translated++;
+      tr.FS.unlink(`${outDir}/${n}`);
+    }
+    const body = new Uint8Array(size);
+    let at = 0;
+    for (const p of parts) { body.set(p, at); at += p.length; }
+    const r = await fetch(`/_test_write?offset=${written}`, { method: 'POST', body });
+    if (!r.ok) throw new Error(`write at ${written}: HTTP ${r.status}`);
+    written += size;
+    batch.forEach((_, i) => tr.FS.unlink(`${inDir}/${i}.bin`));
+    tr.FS.rmdir(inDir);
+    tr.FS.rmdir(outDir);
+    log(`batch ${b + 1}: ${names.length} files`);
+  }
+  const ok = translated === containers.length;
+  log(`${translated} of ${containers.length} translated, ${(written / 1048576).toFixed(0)} MB written in ` +
+      `${((performance.now() - started) / 1000).toFixed(1)} s`, ok ? 'good' : 'bad');
+  document.title = ok ? 'DONE' : 'FAILED';
+} catch (error) {
+  log(`error: ${error.message}`, 'bad');
+  document.title = 'FAILED';
+}
+</script>
+</body>
+</html>

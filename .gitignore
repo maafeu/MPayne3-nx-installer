@@ -7,3 +7,6 @@ wasm/src/*/build/
 test/out_*
 *.lz4b
 *.zip
+# MPayne3-nx-installer (2026-12-05): Pyodide's standard library is part of the page (vendor/pyodide/pyodide.mjs loads it
+# from its own folder); the rule above kept it out of the template, and the GLSL workers cannot start without it
+!vendor/pyodide/python_stdlib.zip

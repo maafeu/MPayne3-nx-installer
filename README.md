@@ -28,7 +28,15 @@ What differs from the template:
   are the template's, built from an older base. The port's translator (the base's of 2026-12-01: ports 416 and 417,
   asura-nx's vertex inputs) emits code the template's does not, and release/shader_common.h is already the port's.
   That needs Emscripten 6.0.11 (`wasm/src/*/build_wasm_*.sh`), and test/full_node.mjs needs Node: neither is on the PC
-  this was prepared on, and downloading them is the owner's decision.
+  this was prepared on, and downloading them is the owner's decision. Measured (2026-12-05, test/translate.html and
+  test/check_translate.py over all 3,829 shaders): the template's translator writes HLSL that differs from the port's
+  in 2,611 of them (the port's translator samples with `tfetch2DLevel` / `tfetch2DBias` where the template's writes
+  `tfetch2D` / `tfetch2DLevel`); the shader table's numbers are the same for all 3,823 the port keeps. After the
+  rebuild, the same check must say "OK".
+- **vendor/pyodide/python_stdlib.zip is missing** (Pyodide 0.27.7's standard library). The template's `*.zip` ignore
+  rule left it out, so the template has none either, and the GLSL workers do not start without it (the page stops at
+  "Making the GLSL" with "./glsl_worker.js: undefined"). It must be the 0.27.7 release's file, the same as the rest of
+  vendor/pyodide/: another download for the owner to decide. .gitignore now keeps it.
 - **The release NRO**: MPayne3-nx built with `-DBANJO_RENUT_RELEASE_SHADERS=ON` (tools/build_switch_release.bat), then
   `python tools/make_release.py --port <MPayne3-nx> --nro <its NRO> --game <disc 1> --records
   <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --version 1.0.0`.
@@ -36,7 +44,8 @@ What differs from the template:
   served by `serve.py --test-files`, found 3,829 of the 3,829 shaders in 0.7 s; a two-disc zip from test/browser.html
   (a scratch copy with the shaders off and a dummy NRO, three files of each disc) passed `test/check_zip.py --disc2`.
   The page's console shows "An unknown error occurred when fetching the script" on load; the template's own page shows
-  it too.
+  it too. make_release.py takes the records (3,829 shaders: 34 in default.xex, 3,795 in 224 records), and the page's
+  translator runs over all of them in 22 s (test/translate.html).
 - Not published. Before publishing: no game data in release/ (the NRO of a release build carries no game shader; the
   manifest holds hashes and offsets only) and no personal details.
 
