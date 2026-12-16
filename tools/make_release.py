@@ -7,6 +7,8 @@
 
 Writes into release/:
   <game.json "nro">     the NRO (built with -DBANJO_RENUT_RELEASE_SHADERS=ON: no game shader in it; the page makes them)
+  <nro>.gz              in its place when the NRO is over 95 MB (GitHub takes no file over 100 MB): the build's
+                        "nro_packed", which the page unpacks and checks against the NRO's own SHA-256
   shader_common.h       the translator's header, from the port (app/thirdparty/reblue-XenosRecomp)
   variants.txt          with --pipeline-list: every shader variant the list names (the port's
                         tools/deko3d_variant_cache.py --export-variants, checked against the native GLSL), which the
@@ -28,6 +30,7 @@ Then run test/full_node.mjs on the game with --reference: it makes the shader fi
 SHA-256 into the build's entry, so the page can say whether the player's are the release's.
 """
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -39,6 +42,7 @@ import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REL = os.path.join(HERE, 'release')
+LARGEST = 95_000_000  # MPayne3-nx-installer (2026-12-16): GitHub refuses a file over 100 MB
 
 
 def sha256(data):
@@ -104,8 +108,20 @@ def main():
     xex = open(os.path.join(a.game, 'default.xex'), 'rb').read()
     build = {'edition': a.edition, 'xex_sha256': sha256(xex), 'nro': game_cfg['nro']}
     nro = open(a.nro, 'rb').read()
-    shutil.copyfile(a.nro, os.path.join(REL, game_cfg['nro']))
     build['nro_sha256'] = sha256(nro)
+    plain, packed = os.path.join(REL, game_cfg['nro']), os.path.join(REL, game_cfg['nro'] + '.gz')
+    for old in (plain, packed):
+        if os.path.exists(old):
+            os.remove(old)
+    if len(nro) > LARGEST:
+        data = gzip.compress(nro, 9, mtime=0)
+        if len(data) > LARGEST:
+            sys.exit(f'the NRO is {len(data):,} bytes packed: over what GitHub takes in one file')
+        with open(packed, 'wb') as f:
+            f.write(data)
+        build['nro_packed'] = game_cfg['nro'] + '.gz'
+    else:
+        shutil.copyfile(a.nro, plain)
 
     # the shaders: every container of the dump, in default.xex or in a record
     if game_cfg.get('shaders'):

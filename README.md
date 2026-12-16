@@ -2,7 +2,7 @@
 
 The web installer page of MPayne3-nx (Max Payne 3, Xbox 360, on the Nintendo Switch), made from
 renut_nx_ultimate_installer (below). It builds the Switch package from the player's own two discs, in their browser.
-**Not released yet** (2026-12-05): see "State" below.
+**Not released yet** (2026-12-16): see "State" below.
 
 What differs from the template:
 
@@ -37,9 +37,20 @@ What differs from the template:
   rule left it out, so the template has none either, and the GLSL workers do not start without it (the page stops at
   "Making the GLSL" with "./glsl_worker.js: undefined"). It must be the 0.27.7 release's file, the same as the rest of
   vendor/pyodide/: another download for the owner to decide. .gitignore now keeps it.
+- What the two downloads are (sizes from the servers' headers, 2026-12-16; nothing downloaded):
+  `python_stdlib.zip` of Pyodide 0.27.7 (https://cdn.jsdelivr.net/pyodide/v0.27.7/full/python_stdlib.zip, 2.4 MB), and
+  Emscripten 6.0.11 for Windows (storage.googleapis.com/webassembly/emscripten-releases-builds, 700 MB, with the Python
+  and Node its emsdk brings).
 - **The release NRO**: MPayne3-nx built with `-DBANJO_RENUT_RELEASE_SHADERS=ON` (tools/build_switch_release.bat), then
   `python tools/make_release.py --port <MPayne3-nx> --nro <its NRO> --game <disc 1> --records
   <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --version 1.0.0`.
+  Done on 2026-12-16 with MPayne3-nx's build of that day (release/ holds the files; they are not in git yet, because
+  the port is still getting faster and each NRO is 53 MB packed): no game shader in the NRO (none of the port's 3,829
+  containers, no container that parses), no path or address of a person in its text but the author's GitHub name in the
+  NACP. 6,431 shader variants and 19,864 pipelines in the list.
+- **The NRO is over GitHub's 100 MB** (111.7 MB), so make_release.py writes it as `MPayne3.nro.gz` (52.7 MB) with
+  `"nro_packed"` in the manifest, and the page unpacks it and checks the NRO's own SHA-256 (lib/install.js
+  `releaseNro`). Checked in a browser on 2026-12-16: unpacked and right in 0.4 s; a wrong hash is refused.
 - **Tested so far** (PC, a Chromium browser, 2026-12-05): test/sources.html, the page's own shader search over disc 1
   served by `serve.py --test-files`, found 3,829 of the 3,829 shaders in 0.7 s; a two-disc zip from test/browser.html
   (a scratch copy with the shaders off and a dummy NRO, three files of each disc) passed `test/check_zip.py --disc2`.
