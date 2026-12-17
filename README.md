@@ -48,9 +48,9 @@ What differs from the template:
   Done on 2026-12-16 with MPayne3-nx's build of that day (release/ holds the files; they are not in git yet, because
   the port is still getting faster and each NRO is 53 MB packed): no game shader in the NRO (none of the port's 3,829
   containers, no container that parses), no path or address of a person in its text but the author's GitHub name in the
-  NACP and a font designer's address in a font's licence. 14,661 shader variants (every one the console's tour of
-  chapters 1 to 19 asked for, and one general variant a shader, which the game draws with while a missing one is
-  compiled) and the 4,603 pipeline records of that tour. The PC's uam compiled 1,131 of them in about 35 s on 8 threads.
+  NACP and a font designer's address in a font's licence. 14,666 shader variants (every one the console's tour of
+  the chapters asked for, and one general variant a shader, which the game draws with while a missing one is
+  compiled) and the 4,609 pipeline records of that tour. The PC's uam compiled 1,131 of them in about 35 s on 8 threads.
 - **The release NRO has run** (2026-12-16): on the console it starts and plays without a fault but draws no game picture,
   as it has no shaders of its own (nothing was put beside it: the card's tools cannot delete a file again); in Ryujinx,
   with the port's own `deko3d_glsl.bin` (version 1) beside it and the console's settings, the opening, the jungle and the
