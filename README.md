@@ -43,12 +43,19 @@ What differs from the template:
   and Node its emsdk brings).
 - **The release NRO**: MPayne3-nx built with `-DBANJO_RENUT_RELEASE_SHADERS=ON` (tools/build_switch_release.bat), then
   `python tools/make_release.py --port <MPayne3-nx> --nro <its NRO> --game <disc 1> --records
-  <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --version 1.0.0`.
+  <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --variants
+  <MPayne3-nx>/out/walk/v_final.txt --version 1.0.0`.
   Done on 2026-12-16 with MPayne3-nx's build of that day (release/ holds the files; they are not in git yet, because
   the port is still getting faster and each NRO is 53 MB packed): no game shader in the NRO (none of the port's 3,829
   containers, no container that parses), no path or address of a person in its text but the author's GitHub name in the
-  NACP. 6,431 shader variants and 19,864 pipelines in the list.
-- **The NRO is over GitHub's 100 MB** (111.7 MB), so make_release.py writes it as `MPayne3.nro.gz` (52.7 MB) with
+  NACP and a font designer's address in a font's licence. 14,661 shader variants (every one the console's tour of
+  chapters 1 to 19 asked for, and one general variant a shader, which the game draws with while a missing one is
+  compiled) and the 4,603 pipeline records of that tour. The PC's uam compiled 1,131 of them in about 35 s on 8 threads.
+- **The release NRO has run** (2026-12-16): on the console it starts and plays without a fault but draws no game picture,
+  as it has no shaders of its own (nothing was put beside it: the card's tools cannot delete a file again); in Ryujinx,
+  with the port's own `deko3d_glsl.bin` (version 1) beside it and the console's settings, the opening, the jungle and the
+  nightclub look right. Not yet run with a file made by this page.
+- **The NRO is over GitHub's 100 MB** (111.9 MB), so make_release.py writes it as `MPayne3.nro.gz` (52.7 MB) with
   `"nro_packed"` in the manifest, and the page unpacks it and checks the NRO's own SHA-256 (lib/install.js
   `releaseNro`). Checked in a browser on 2026-12-16: unpacked and right in 0.4 s; a wrong hash is refused.
 - **Tested so far** (PC, a Chromium browser, 2026-12-05): test/sources.html, the page's own shader search over disc 1
