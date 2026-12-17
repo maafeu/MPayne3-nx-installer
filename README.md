@@ -51,6 +51,10 @@ What differs from the template:
   NACP and a font designer's address in a font's licence. 14,666 shader variants (every one the console's tour of
   the chapters asked for, and one general variant a shader, which the game draws with while a missing one is
   compiled) and the 4,609 pipeline records of that tour. The PC's uam compiled 1,131 of them in about 35 s on 8 threads.
+- **Made again on 2026-12-17** from MPayne3-nx's commit 8564ab27 (release NRO md5 9bf93756), with the console's pipeline list of that
+  day. py/deko3d_glsl_opt.py has the port's new pass `mulchain`: uam lost a factor of 4 in one shader and every glow was
+  teal; the pass writes that shader so that this page's uam, built before the fix, compiles it right as well. This
+  release NRO has not been run itself (the everyday build of the same sources has).
 - **The release NRO has run** (2026-12-16): on the console it starts and plays without a fault but draws no game picture,
   as it has no shaders of its own (nothing was put beside it: the card's tools cannot delete a file again); in Ryujinx,
   with the port's own `deko3d_glsl.bin` (version 1) beside it and the console's settings, the opening, the jungle and the

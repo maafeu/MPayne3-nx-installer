@@ -3483,6 +3483,53 @@ def pass_dmc_pwl_fast(text):
     return text
 
 
+_MULCHAIN_RE = re.compile(
+    r'(?P<a>_\d+)\.x = (?P<src>[\w.\[\]]+) \* (?P<k1>[248])\.0;\n'
+    r'(?P<m1>.*?)vec4 (?P<b>_\d+) = vec4\((?P=a)\.x, [^;\n]*;\n'
+    r'(?P<m2>.*?)vec2 (?P<c>_\d+) = (?P=b)\.xz \* _\d+\.xw;\n'
+    r'(?P<m3>.*?)(?P<e>_\d+)\.x = (?P=c)\.x \* (?P<k2>[248])\.0;\n', re.S)
+
+
+def _swizzles(name, text):
+    """Every use of a variable: its swizzle, '' for the whole of it."""
+    return [m.group(1) or '' for m in re.finditer(r'\b' + name + r'\b(?:\.([xyzw]+))?', text)]
+
+
+def pass_mulchain(text):
+    """MPayne3-nx (2026-12-17): x * 4 * y * 4 written as x * 16 * y. uam (Mesa's ConstantFolding::tryCollapseChainedMULs)
+    lost one of the two factors: the second was put into the multiplication that carried the first already, over it.
+    Max Payne 3's tone mapping pass ps FA53E4CAFCBF528C multiplies the glow's red so (c187.x * 4 * glow.x * 4; its green
+    and blue * 16): the red came out four times too weak and every light shaft and glow teal on the Switch. The compiler
+    is right now (thirdparty/uam, nv50_ir_peephole.cpp); this keeps the shader right with a uam built before (the web
+    installer's) and gives it another DKSH key, so a cache made before is not read for it. A factor of two's powers: the
+    same value bit for bit. One of this game's 3,823 shaders."""
+    m = _MULCHAIN_RE.search(text)
+    if not m:
+        return text
+    a, b, c, e = m.group('a'), m.group('b'), m.group('c'), m.group('e')
+    # a.x is read once (into b), b.x once (into c; a whole copy of b goes to e, whose x is written here), c.x only here
+    # and into a vector whose component is never read.
+    after = text[m.start():]
+    if sum('x' in s or not s for s in _swizzles(a, after)) != 2:
+        return text
+    if any(not s for s in _swizzles(b, after.replace(f'vec4 {b} = ', '').replace(f'vec4 {e} = {b};', ''))):
+        return text
+    if sum('x' in s for s in _swizzles(b, after)) != 1:
+        return text
+    rest = after.replace(f'{e}.x = {c}.x * {m.group("k2")}.0;', '').replace(f'vec2 {c} = ', '')
+    copy = re.search(r'vec4 (_\d+) = vec4\([^,;]+, [^,;]+, ' + c + r'\.x, ' + c + r'\.y\);', rest)
+    if copy:
+        if any(not s or 'z' in s for s in _swizzles(copy.group(1), rest.replace(copy.group(0), ''))):
+            return text
+        rest = rest.replace(copy.group(0), '')
+    if any(not s or 'x' in s for s in _swizzles(c, rest)):
+        return text
+    k = int(m.group('k1')) * int(m.group('k2'))
+    out = m.group(0).replace(f'{a}.x = {m.group("src")} * {m.group("k1")}.0;', f'{a}.x = {m.group("src")} * {k}.0;', 1)
+    out = out.replace(f'{e}.x = {c}.x * {m.group("k2")}.0;', f'{e}.x = {c}.x;', 1)
+    return text[:m.start()] + out + text[m.end():]
+
+
 PASSES = [
     ('scalecodes', pass_scalecodes),
     ('scale1', pass_scale1),
@@ -3536,6 +3583,7 @@ PASSES = [
     ('fixed16bias', pass_fixed16bias),  # asura-nx: fmt 5 ColorExpBias [-32, 32] clamp when 927 == 2 (ASURA_GLSL_FIXED16_BIAS=1)
     ('rcpzero', pass_rcpzero),  # S4ep2-XBLA-nx (after its 0.5.1): S4EP2_GLSL_RCPZERO=1 only, no constant
     ('clamp7e3', pass_clamp7e3),  # dishonored-nx (2026-10-31; port 106): constant 990, the last pixel pass
+    ('mulchain', pass_mulchain),  # MPayne3-nx (2026-12-17): uam's lost factor, no constant
     ('dmc_pwl_fast', pass_dmc_pwl_fast),  # dmc_devil-nx: DMC_GLSL_PWL_FAST=1 only (NOT exact), no constant
     ('invariant', pass_invariant),  # dishonored-nx (2026-10-30; port 100): vertex shaders, no constant
 ]
@@ -3553,6 +3601,7 @@ STAGE_OF['clamp7e3'] = 'frag'  # dishonored-nx (port 106)
 STAGE_OF['twinsel'] = 'frag'  # banjo-nx (2026-11-23)
 STAGE_OF['rcpzero'] = 'frag'  # S4ep2-XBLA-nx
 STAGE_OF['dmc_pwl_fast'] = 'frag'  # dmc_devil-nx
+STAGE_OF['mulchain'] = 'frag'  # MPayne3-nx
 
 
 def optimise(text, passes=DEFAULT, stage=None, name=None):
