@@ -54,7 +54,7 @@ What differs from the template:
 - **Made again on 2026-12-17** from MPayne3-nx's commit 8564ab27 (release NRO md5 9bf93756), with the console's pipeline list of that
   day. py/deko3d_glsl_opt.py has the port's new pass `mulchain`: uam lost a factor of 4 in one shader and every glow was
   teal; the pass writes that shader so that this page's uam, built before the fix, compiles it right as well. This
-  release NRO has not been run itself (the everyday build of the same sources has).
+  release NRO ran in Ryujinx with the port's own deko3d_glsl.bin beside it: the airport and the pier look right.
 - **The release NRO has run** (2026-12-16): on the console it starts and plays without a fault but draws no game picture,
   as it has no shaders of its own (nothing was put beside it: the card's tools cannot delete a file again); in Ryujinx,
   with the port's own `deko3d_glsl.bin` (version 1) beside it and the console's settings, the opening, the jungle and the
