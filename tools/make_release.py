@@ -96,6 +96,8 @@ def main():
     ap.add_argument('--glsl', default=None, help='the native GLSL, for the variant export (default <port>/out/deko3d_shaders/glsl_opt)')
     ap.add_argument('--records', default=None)
     ap.add_argument('--pipeline-list', default=None)
+    ap.add_argument('--variants', default=None, help='with --pipeline-list: this variant list (deko3d_variant_cache.py '
+                    '--export-variants with the runs\' logs and --generic) in place of the pipeline list\'s own')
     ap.add_argument('--file', action='append', default=[])
     ap.add_argument('--append', action='store_true', help='add this build to the manifest (another edition of the game)')
     a = ap.parse_args()
@@ -154,9 +156,12 @@ def main():
     if a.pipeline_list:
         variants = os.path.join(REL, 'variants.txt')
         glsl = a.glsl or os.path.join(a.port, 'out', 'deko3d_shaders', 'glsl_opt')
-        subprocess.run([sys.executable, os.path.join(a.port, 'tools', 'deko3d_variant_cache.py'), '--list',
-                        a.pipeline_list, '--glsl', glsl, '--export-variants', variants, '--dry-run',
-                        '--out', os.path.join(REL, 'unused.bin')], check=True)
+        if a.variants:
+            shutil.copyfile(a.variants, variants)
+        else:
+            subprocess.run([sys.executable, os.path.join(a.port, 'tools', 'deko3d_variant_cache.py'), '--list',
+                            a.pipeline_list, '--glsl', glsl, '--export-variants', variants, '--dry-run',
+                            '--out', os.path.join(REL, 'unused.bin')], check=True)
         if os.path.exists(os.path.join(REL, 'unused.bin')):
             os.remove(os.path.join(REL, 'unused.bin'))
         build['variants_sha256'] = sha256(open(variants, 'rb').read())

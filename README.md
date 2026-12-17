@@ -98,7 +98,9 @@ The example in this repository is Beautiful Katamari, the base's own game: the b
    ```
 
    `--pipeline-list` (a console's or Ryujinx's `pipeline_list.bin`) gives `variants.txt`, the variants the page compiles,
-   and ships the list itself (the console prebuilds those pipelines). `--file <src>[:<name>]` adds a release file (a
+   and ships the list itself (the console prebuilds those pipelines). `--variants <file>` with it: that list of variants in
+   place of the pipeline list's own (the port's `tools/deko3d_variant_cache.py --export-variants` with the runs' logs and
+   `--generic` knows more than the pipelines a console happened to make). `--file <src>[:<name>]` adds a release file (a
    settings file, for example). Then make the reference shader files and check the whole package:
 
    ```bash
