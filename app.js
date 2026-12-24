@@ -68,6 +68,11 @@ function updateCreate() {
   create.disabled = busy || !entries || (!!gameConfig?.disc2 && !entries2);
 }
 
+// the files of `needs` (game.json: regular expressions) that the list does not have
+function missingOf(needs, list) {
+  return (needs || []).filter((p) => !list.some((e) => new RegExp(`^(?:${p})$`, 'i').test(e.path)));
+}
+
 // list: [{ path (in the game), size, file, offset (in a disc image) }]
 async function choose(list, what) {
   entries = null;
@@ -80,6 +85,11 @@ async function choose(list, what) {
     show('bad', 'No default.xex: choose the folder the game disc was extracted to, or the disc image.');
     return;
   }
+  // MPayne3-nx-installer (2026-12-23): disc 2 chosen as disc 1 has a default.xex no release lists: say what it is
+  if (g.disc2?.needs?.length && !missingOf(g.disc2.needs, list).length && missingOf(g.needs, list).length) {
+    show('bad', 'This is disc 2. Choose disc 1 here, and disc 2 in the next step.');
+    return;
+  }
   show('', 'Checking default.xex...');
   const blob = xex.offset === undefined ? xex.file : xex.file.slice(xex.offset, xex.offset + xex.size);
   const hash = await sha256(blob);
@@ -88,7 +98,7 @@ async function choose(list, what) {
     show('bad', `This default.xex is not one this release supports. Its SHA-256: ${hash}`);
     return;
   }
-  const missing = (g.needs || []).filter((p) => !list.some((e) => new RegExp(`^(?:${p})$`, 'i').test(e.path)));
+  const missing = missingOf(g.needs, list);
   if (missing.length) {
     show('bad', `Files are missing (${missing.map((p) => p.replace(/\\/g, '')).join(', ')}): choose the whole extracted game.`);
     return;
@@ -106,7 +116,7 @@ async function chooseDisc2(list, what) {
   const g = await game;
   const total = list.reduce((n, e) => n + e.size, 0);
   chosen2.textContent = `${what}: ${list.length} files, ${formatSize(total)}`;
-  const missing = (g.disc2.needs || []).filter((p) => !list.some((e) => new RegExp(`^(?:${p})$`, 'i').test(e.path)));
+  const missing = missingOf(g.disc2.needs, list);
   if (missing.length) {
     show('bad', `This is not the whole of disc 2 (missing: ${missing.map((p) => p.replace(/\\/g, '')).join(', ')}).`, detected2);
     return;

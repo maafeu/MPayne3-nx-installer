@@ -115,7 +115,7 @@ async function main() {
   const noImage = path.join(work, 'no_image.iso');
   fs.writeFileSync(noImage, Buffer.alloc(1 << 20));
   expect('no image as disc 1', await choose('iso', noImage, 'detected'), 'bad', true, /not an Xbox 360 disc image/);
-  expect('disc 2 as disc 1', await choose('iso', iso2, 'detected'), 'bad', true, /./);
+  expect('disc 2 as disc 1', await choose('iso', iso2, 'detected'), 'bad', true, /^This is disc 2[.] Choose disc 1 here/);
   expect('disc 1 as disc 2', await choose('iso2', iso1, 'detected2'), 'bad', true, /not the whole of disc 2/);
   expect('disc 1', await choose('iso', iso1, 'detected'), 'good', true, /supported/);
   expect('no image as disc 2', await choose('iso2', noImage, 'detected2'), 'bad', true, /not an Xbox 360 disc image/);
