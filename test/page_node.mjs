@@ -93,6 +93,12 @@ async function main() {
   for (let i = 0; i < 100 && !(await evaluate(`document.readyState === 'complete' && !!document.getElementById('version')?.textContent`)); ++i) await sleep(100);
   say(`page: ${await evaluate('document.title')}, ${await evaluate(`document.getElementById('version').textContent`)}`);
 
+  // the steps the player sees: the DLC's only when game.json has "dlc"
+  const steps = await evaluate(`[...document.querySelectorAll('h2[data-step]')].filter((h) => h.offsetHeight).map((h) => h.textContent)`);
+  const wantDlc = JSON.parse(fs.readFileSync(path.join(root, 'game.json'), 'utf8')).dlc === true;
+  const stepsRight = steps.some((t) => /DLC/.test(t)) === wantDlc && steps.every((t, i) => t.startsWith(`${i + 1}. `));
+  say(`${stepsRight ? 'ok  ' : 'FAIL'} steps: ${steps.join(' | ')}`);
+
   // a file in one of the page's fields, and what the page then says
   const choose = async (field, file, box) => {
     await evaluate(`document.getElementById('${box}').hidden = true`);
@@ -106,7 +112,7 @@ async function main() {
     }
     return state;
   };
-  let wrong = 0;
+  let wrong = stepsRight ? 0 : 1;
   const expect = (what, state, kind, off, text) => {
     const ok = state.kind.includes(kind) && state.off === off && text.test(state.text);
     if (!ok) wrong++;

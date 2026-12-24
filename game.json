@@ -11,7 +11,7 @@
     "skip": ["\\$SystemUpdate/.*"],
     "needs": ["common\\.rpf", "xbox360\\.rpf", "common/disc2\\.txt"]
   },
-  "dlc": true,
+  "dlc": false,
   "texts": {
     "game": "Disc 1 of your Xbox 360 copy of Max Payne 3, as an <code>.iso</code>, or the folder it was extracted to (with <code>default.xex</code>, <code>common.rpf</code> and <code>common/disc1.txt</code>).",
     "disc2": "Disc 2, the same way (its folder has <code>common/disc2.txt</code>). The game asks for it part of the way through; it goes to <code>switch/MPayne3/disc2/</code>.",

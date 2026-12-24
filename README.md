@@ -21,6 +21,8 @@ What differs from the template:
   every read would pay a decode on the console's CPU (MPayne3-nx docs/MPayne3-notes.md, "Media").
 - py/ and release/shader_common.h are the port's (`python tools/sync_from_base.py --base <MPayne3-nx>`).
 - The icon is the port's cover art.
+- **The DLC step is off** (`"dlc": false` in game.json, the owner's decision of 2026-12-24): the game's DLC is for its
+  multiplayer, which nobody has tested in this port, and there are no packages here to test the step with. `true` shows it again.
 
 ## State
 
@@ -53,7 +55,7 @@ As of 2026-12-23. Not published.
     console compiled itself in the first run of a package of this page, whose list had 20,933. The console adds them to its
     cache by their keys alone; tools/name_cache_keys.py finds each one's shader and constants again. The pipeline list is the
     installed package's.
-- **Tested on 2026-12-23** with both discs, as extracted folders and as `.iso` images (the DLC step was not part of it):
+- **Tested on 2026-12-23** with both discs, as extracted folders and as `.iso` images (without DLC):
   - In Node (test/full_node.mjs, 227 s) and in the built-in Chromium browser (test/browser.html, 430 s on 8 and 16 threads,
     284 s of it the shaders): a zip of 16.1 GB. test/check_zip.py: 1,497 entries, every CRC right, the 926 files of disc 1 and
     the 567 of disc 2 byte for byte, and both runs made the same shader files, which the manifest now names as the reference.
@@ -70,8 +72,8 @@ As of 2026-12-23. Not published.
     MPayne3.zip of 16,124,287,428 bytes, 1,496 entries, test/check_zip.py right, the shader files the reference's. One file
     fewer than from the folder: achievements/names.toml, which the PC build had written there and the game does not read.
     Wrong choices (no image, the discs in each other's places) are refused with the button off.
-- **Not tested**: browsers that are not Chromium, a PC with less memory (each shader worker takes about 0.5 GB), the DLC step
-  (no packages here), handheld with this package, and a whole play-through.
+- **Not tested**: browsers that are not Chromium, a PC with less memory (each shader worker takes about 0.5 GB),
+  handheld with this package, and a whole play-through.
 - **To publish it** (the owner's decision): commit release/, and push the repository to GitHub Pages. release/ is not in git yet.
 
 # renut_nx_ultimate_installer
