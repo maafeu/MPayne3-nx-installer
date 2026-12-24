@@ -53,7 +53,7 @@ As of 2026-12-23. Not published.
     console compiled itself in the first run of a package of this page, whose list had 20,933. The console adds them to its
     cache by their keys alone; tools/name_cache_keys.py finds each one's shader and constants again. The pipeline list is the
     installed package's.
-- **Tested on 2026-12-23** with both discs (extracted folders; the disc images and the DLC step were not part of it):
+- **Tested on 2026-12-23** with both discs, as extracted folders and as `.iso` images (the DLC step was not part of it):
   - In Node (test/full_node.mjs, 227 s) and in the built-in Chromium browser (test/browser.html, 430 s on 8 and 16 threads,
     284 s of it the shaders): a zip of 16.1 GB. test/check_zip.py: 1,497 entries, every CRC right, the 926 files of disc 1 and
     the 567 of disc 2 byte for byte, and both runs made the same shader files, which the manifest now names as the reference.
@@ -64,8 +64,14 @@ As of 2026-12-23. Not published.
     pictures look like the everyday build's.
   - serve.py keeps its connections now (HTTP/1.1): with one a request, about 1 in 100 timed out and test/browser.html stopped
     with "Failed to fetch". Only the test reads the game over HTTP; the page reads the player's files.
-- **Not tested**: other browsers, a PC with less memory (each shader worker takes about 0.5 GB), handheld with this package,
-  and a whole play-through.
+  - **From the two disc images** (8,738,846,720 bytes each): lib/xiso.js lists 956 and 598 files, every one the extracted
+    folder's byte for byte. In Node (test/full_node.mjs, 306 s) and with the real page in Edge 159 (test/page_node.mjs: the
+    images in the page's file fields, its button, the browser's own download; 288 s, Edge's processes 3.6 GB at most):
+    MPayne3.zip of 16,124,287,428 bytes, 1,496 entries, test/check_zip.py right, the shader files the reference's. One file
+    fewer than from the folder: achievements/names.toml, which the PC build had written there and the game does not read.
+    Wrong choices (no image, the discs in each other's places) are refused with the button off.
+- **Not tested**: browsers that are not Chromium, a PC with less memory (each shader worker takes about 0.5 GB), the DLC step
+  (no packages here), handheld with this package, and a whole play-through.
 - **To publish it** (the owner's decision): commit release/, and push the repository to GitHub Pages. release/ is not in git yet.
 
 # renut_nx_ultimate_installer
@@ -159,6 +165,15 @@ python serve.py 8193 . --test-files <game folder> --test-out test/out_zip/packag
 
 and open http://127.0.0.1:8193/test/browser.html (`?compile=0` leaves the DKSH cache out), then
 `python test/check_zip.py test/out_zip/package.zip <game folder>`.
+
+The real page from two disc images, in a browser without a window and with a profile of its own (Node 22):
+
+```bash
+node test/page_node.mjs <msedge.exe or chrome.exe> <disc 1 .iso> <disc 2 .iso> <empty work folder>
+python test/check_zip.py <work folder>/download/MPayne3.zip <disc 1's folder> --disc2 <disc 2's folder>
+```
+
+test/full_node.mjs takes `.iso` images too. `check_zip.py --absent <path>` names a file the folder has and the image does not.
 
 Outputs of the tests (zips, shader files) are game data: never commit or share them.
 

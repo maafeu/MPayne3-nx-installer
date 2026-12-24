@@ -4,11 +4,13 @@ from, game.json and release/: the zip's CRCs, the NRO and every release file by 
 (against the build's reference SHA-256 when the manifest has them), every game_root file byte for byte (the ones
 game.json "skip" names left out), and every .lz4b entry's blocks decompressed and compared with the original.
 
-  python test/check_zip.py <zip> <game folder> [--disc2 <disc 2's folder>]
+  python test/check_zip.py <zip> <game folder> [--disc2 <disc 2's folder>] [--absent <path in the game folder>]
 
 Needs the lz4 module (pip's lz4) when game.json packs files. Game data: never commit or share the zip.
 MPayne3-nx-installer (2026-12-05): --disc2 checks a two-disc game's second disc too (game.json "disc2": every file
 under its folder byte for byte, its "skip" left out); lz4 is imported only when game.json "lz4" names files.
+MPayne3-nx-installer (2026-12-23): --absent names a file of the extracted folder that a zip made from the disc images must not
+have (one the PC build wrote there: achievements/names.toml). Every other file must be there, and no further ones.
 """
 import hashlib
 import json
@@ -67,6 +69,11 @@ def main():
         at = args.index('--disc2')
         disc2 = args[at + 1]
         del args[at:at + 2]
+    absent = set()
+    while '--absent' in args:
+        at = args.index('--absent')
+        absent.add(args[at + 1])
+        del args[at:at + 2]
     zip_path, game = args[0], args[1]
     cfg = json.load(open(os.path.join(HERE, 'game.json'), encoding='utf-8'))
     manifest = json.load(open(os.path.join(HERE, 'release', 'manifest.json'), encoding='utf-8'))
@@ -105,7 +112,7 @@ def main():
             for f in sorted(files):
                 original = os.path.join(dirpath, f)
                 rel = os.path.relpath(original, game).replace(os.sep, '/')
-                if any(r.match(rel) for r in skip_res):
+                if rel in absent or any(r.match(rel) for r in skip_res):
                     if root + 'game_root/' + rel in names:
                         raise SystemExit(f'FAIL: {rel} should have been left out')
                     continue
@@ -120,6 +127,9 @@ def main():
                     print(f'{entry}.lz4b: {blocks} blocks equal {rel} ({packed / size * 100:.1f} %)')
                 elif entry_sha(z, entry) != file_sha(original):
                     raise SystemExit(f'FAIL: {entry} differs from {rel}')
+        there = sum(n.startswith(root + 'game_root/') and not n.endswith('/') for n in names)
+        if there != count:
+            raise SystemExit(f'FAIL: game_root has {there} files, the game folder {count}')
         print(f'game_root: {count} files right' +
               (f'; packed {packed_in / 1048576:.0f} MB -> {packed_out / 1048576:.0f} MB' if packed_in else ''))
         if cfg.get('disc2'):
@@ -139,6 +149,9 @@ def main():
                     count2 += 1
                     if folder + rel not in names or entry_sha(z, folder + rel) != file_sha(original):
                         raise SystemExit(f'FAIL: {folder + rel} is missing or differs from disc 2: {rel}')
+            there = sum(n.startswith(folder) and not n.endswith('/') for n in names)
+            if there != count2:
+                raise SystemExit(f'FAIL: {folder} has {there} files, disc 2 {count2}')
             print(f'{folder}: {count2} files right')
     print('OK')
 

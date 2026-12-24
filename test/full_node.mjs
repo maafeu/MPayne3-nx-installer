@@ -1,5 +1,5 @@
 // renut_nx_ultimate_installer: the page's whole build (lib/install.js) in Node, on a game folder, into a zip:
-//   node test/full_node.mjs <game folder> <out.zip> [--disc2=<folder>] [--dlc=<folder>] [--no-compile] [--threads=N] [--glsl-threads=N]
+//   node test/full_node.mjs <game folder or .iso> <out.zip> [--disc2=<folder or .iso>] [--dlc=<folder>] [--no-compile] [--threads=N] [--glsl-threads=N]
 //        [--native-glsl=<the port's glsl_opt folder>] [--reference]
 // --native-glsl counts the shaders whose GLSL is the native chain's byte for byte (the rest differ by DXC's version:
 // the page's DXC is v2025.1, the native build's 1.8.2407). --reference writes the shader files' SHA-256 into the build's
@@ -11,6 +11,7 @@ import { availableParallelism } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildPackage, findBuild } from '../lib/install.js';
+import { listXiso } from '../lib/xiso.js';
 import { glslMaker, uamCompile, workerPool } from '../lib/pool.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -44,6 +45,20 @@ function folderFiles(dir) {
         },
       };
     });
+}
+
+// MPayne3-nx-installer (2026-12-23): the same from a disc image (lib/xiso.js), as app.js lists the player's .iso
+async function gameFiles(source) {
+  if (!source.toLowerCase().endsWith('.iso')) return folderFiles(source);
+  const fd = fs.openSync(source, 'r');  // open until the script ends
+  const read = async (offset, length) => {
+    const buf = Buffer.alloc(length);
+    const n = fs.readSync(fd, buf, 0, length, offset);
+    return new Uint8Array(buf.buffer, buf.byteOffset, n);
+  };
+  const files = await listXiso(read, fs.fstatSync(fd).size);
+  if (!files) throw new Error(`${source} is not an Xbox 360 disc image`);
+  return files.map((f) => ({ path: f.path, size: f.size, read: (offset, length) => read(f.offset + offset, length) }));
 }
 
 // count workers of a test/*_node.mjs script, each started and ready, as lib/install.js takes them
@@ -82,11 +97,11 @@ const fetchRelease = async (name, hash) => {
 const fd = fs.openSync(outZip, 'w');
 const sink = { write: async (bytes) => { fs.writeSync(fd, bytes); }, close: async () => {} };
 // the shader files as they go into the zip, for the native comparison
-const files = folderFiles(gameDir);
+const files = await gameFiles(gameDir);
 const dlcDir = opt('dlc', '');
 const disc2Dir = opt('disc2', '');  // MPayne3-nx-installer (2026-12-23): a two-disc game's second disc
 const report = await buildPackage({
-  game, manifest, files, disc2: disc2Dir ? folderFiles(disc2Dir) : [], dlc: dlcDir ? folderFiles(dlcDir) : [], fetchRelease, tools, sink, compile: !flag('no-compile'),
+  game, manifest, files, disc2: disc2Dir ? await gameFiles(disc2Dir) : [], dlc: dlcDir ? folderFiles(dlcDir) : [], fetchRelease, tools, sink, compile: !flag('no-compile'),
   events: {
     log: (t) => console.log(`${stamp()} ${t}`),
     progress: (f) => { const now = performance.now(); if (now - shown > 20000 || f === 1) { shown = now; console.log(`${stamp()} ${(100 * f).toFixed(0)} %`); } },
