@@ -1,5 +1,5 @@
 // renut_nx_ultimate_installer: the page's whole build (lib/install.js) in Node, on a game folder, into a zip:
-//   node test/full_node.mjs <game folder> <out.zip> [--dlc=<folder>] [--no-compile] [--threads=N] [--glsl-threads=N]
+//   node test/full_node.mjs <game folder> <out.zip> [--disc2=<folder>] [--dlc=<folder>] [--no-compile] [--threads=N] [--glsl-threads=N]
 //        [--native-glsl=<the port's glsl_opt folder>] [--reference]
 // --native-glsl counts the shaders whose GLSL is the native chain's byte for byte (the rest differ by DXC's version:
 // the page's DXC is v2025.1, the native build's 1.8.2407). --reference writes the shader files' SHA-256 into the build's
@@ -19,7 +19,7 @@ const [gameDir, outZip] = process.argv.slice(2).filter((a) => !a.startsWith('--'
 const opt = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const flag = (k) => process.argv.includes(`--${k}`);
 if (!gameDir || !outZip) {
-  console.error('usage: node test/full_node.mjs <game folder> <out.zip> [--dlc=<folder>] [--no-compile] [--native-glsl=<folder>] [--reference]');
+  console.error('usage: node test/full_node.mjs <game folder> <out.zip> [--disc2=<folder>] [--dlc=<folder>] [--no-compile] [--native-glsl=<folder>] [--reference]');
   process.exit(2);
 }
 const T0 = performance.now();
@@ -84,8 +84,9 @@ const sink = { write: async (bytes) => { fs.writeSync(fd, bytes); }, close: asyn
 // the shader files as they go into the zip, for the native comparison
 const files = folderFiles(gameDir);
 const dlcDir = opt('dlc', '');
+const disc2Dir = opt('disc2', '');  // MPayne3-nx-installer (2026-12-23): a two-disc game's second disc
 const report = await buildPackage({
-  game, manifest, files, dlc: dlcDir ? folderFiles(dlcDir) : [], fetchRelease, tools, sink, compile: !flag('no-compile'),
+  game, manifest, files, disc2: disc2Dir ? folderFiles(disc2Dir) : [], dlc: dlcDir ? folderFiles(dlcDir) : [], fetchRelease, tools, sink, compile: !flag('no-compile'),
   events: {
     log: (t) => console.log(`${stamp()} ${t}`),
     progress: (f) => { const now = performance.now(); if (now - shown > 20000 || f === 1) { shown = now; console.log(`${stamp()} ${(100 * f).toFixed(0)} %`); } },

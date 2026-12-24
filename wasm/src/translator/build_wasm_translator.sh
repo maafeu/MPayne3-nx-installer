@@ -24,9 +24,17 @@ echo "em++: $(em++ --version | head -1)"
 XENOS=$BANJO_NX/app/thirdparty/reblue-XenosRecomp/XenosRecomp
 XXHASH_DIR=$BANJO_NX/sdk/thirdparty/xxHash
 FMT_DIR=$BANJO_NX/sdk/thirdparty/fmt/include
+# MPayne3-nx-installer (2026-12-23): __FILE__ (assert, fmt) without this PC's folders, which hold a user name: the page is
+# public. The names as the compiler sees them (cygpath -m on Windows).
+mixed() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf %s "$1"; fi; }
+MAPS=("-ffile-prefix-map=$(mixed "$BANJO_NX")/=" "-ffile-prefix-map=$(mixed "$INSTALLER")/=")
 em++ -std=c++20 -O2 -I"$XENOS/.." -I"$XENOS" -I"$FMT_DIR" -I"$XXHASH_DIR" -include "$HERE/renut_hlsl_pch.h" \
   -Wno-null-arithmetic -fms-extensions -DFMT_HEADER_ONLY -DXXH_INLINE_ALL -DRENUT_RECOMP \
-  "$HERE/renut_hlsl_frontend.cpp" "$XENOS/shader_recompiler.cpp" -o "$OUT/renut_hlsl.mjs" \
+  "${MAPS[@]}" "$HERE/renut_hlsl_frontend.cpp" "$XENOS/shader_recompiler.cpp" -o "$OUT/renut_hlsl.mjs" \
   -sEXPORT_NAME=createRenutHlslModule -sEXPORT_ES6=1 -sMODULARIZE=1 -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 \
   -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4MB -sEXPORTED_RUNTIME_METHODS=FS,callMain -sENVIRONMENT=web,worker,node
 ls -la "$OUT/renut_hlsl.mjs" "$OUT/renut_hlsl.wasm"
+# Emscripten's own /home/web_user is in every module: not a folder of this PC.
+if grep -a -h -o -i -E "([A-Z]:[/\\\\]Users|/home/|/Users/).{0,24}" "$OUT/renut_hlsl.wasm" "$OUT/renut_hlsl.mjs" | grep -v "^/home/web_user"; then
+  echo "a folder of this PC is in the output: do not publish it" >&2; exit 1
+fi

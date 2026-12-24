@@ -2,7 +2,7 @@
 
 The web installer page of MPayne3-nx (Max Payne 3, Xbox 360, on the Nintendo Switch), made from
 renut_nx_ultimate_installer (below). It builds the Switch package from the player's own two discs, in their browser.
-**Not released yet** (2026-12-16): see "State" below.
+**Not released yet** (2026-12-23): see "State" below.
 
 What differs from the template:
 
@@ -24,52 +24,49 @@ What differs from the template:
 
 ## State
 
-- **The WebAssembly translator and uam must be rebuilt from MPayne3-nx** before a release: wasm/renut_hlsl and wasm/uam
-  are the template's, built from an older base. The port's translator (the base's of 2026-12-01: ports 416 and 417,
-  asura-nx's vertex inputs) emits code the template's does not, and release/shader_common.h is already the port's.
-  That needs Emscripten 6.0.11 (`wasm/src/*/build_wasm_*.sh`), and test/full_node.mjs needs Node: neither is on the PC
-  this was prepared on, and downloading them is the owner's decision. Measured (2026-12-05, test/translate.html and
-  test/check_translate.py over all 3,829 shaders): the template's translator writes HLSL that differs from the port's
-  in 2,611 of them (the port's translator samples with `tfetch2DLevel` / `tfetch2DBias` where the template's writes
-  `tfetch2D` / `tfetch2DLevel`); the shader table's numbers are the same for all 3,823 the port keeps. After the
-  rebuild, the same check must say "OK".
-- **vendor/pyodide/python_stdlib.zip is missing** (Pyodide 0.27.7's standard library). The template's `*.zip` ignore
-  rule left it out, so the template has none either, and the GLSL workers do not start without it (the page stops at
-  "Making the GLSL" with "./glsl_worker.js: undefined"). It must be the 0.27.7 release's file, the same as the rest of
-  vendor/pyodide/: another download for the owner to decide. .gitignore now keeps it.
-- What the two downloads are (sizes from the servers' headers, 2026-12-16; nothing downloaded):
-  `python_stdlib.zip` of Pyodide 0.27.7 (https://cdn.jsdelivr.net/pyodide/v0.27.7/full/python_stdlib.zip, 2.4 MB), and
-  Emscripten 6.0.11 for Windows (storage.googleapis.com/webassembly/emscripten-releases-builds, 700 MB, with the Python
-  and Node its emsdk brings).
-- **The release NRO**: MPayne3-nx built with `-DBANJO_RENUT_RELEASE_SHADERS=ON` (tools/build_switch_release.bat), then
-  `python tools/make_release.py --port <MPayne3-nx> --nro <its NRO> --game <disc 1> --records
-  <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --variants
-  <MPayne3-nx>/out/walk/v_final.txt --version 1.0.0`.
-  Done on 2026-12-16 with MPayne3-nx's build of that day (release/ holds the files; they are not in git yet, because
-  the port is still getting faster and each NRO is 53 MB packed): no game shader in the NRO (none of the port's 3,829
-  containers, no container that parses), no path or address of a person in its text but the author's GitHub name in the
-  NACP and a font designer's address in a font's licence. 14,666 shader variants (every one the console's tour of
-  the chapters asked for, and one general variant a shader, which the game draws with while a missing one is
-  compiled) and the 4,609 pipeline records of that tour. The PC's uam compiled 1,131 of them in about 35 s on 8 threads.
-- **Made again on 2026-12-17** from MPayne3-nx's commit 8564ab27 (release NRO md5 9bf93756), with the console's pipeline list of that
-  day. py/deko3d_glsl_opt.py has the port's new pass `mulchain`: uam lost a factor of 4 in one shader and every glow was
-  teal; the pass writes that shader so that this page's uam, built before the fix, compiles it right as well. This
-  release NRO ran in Ryujinx with the port's own deko3d_glsl.bin beside it: the airport and the pier look right.
-- **The release NRO has run** (2026-12-16): on the console it starts and plays without a fault but draws no game picture,
-  as it has no shaders of its own (nothing was put beside it: the card's tools cannot delete a file again); in Ryujinx,
-  with the port's own `deko3d_glsl.bin` (version 1) beside it and the console's settings, the opening, the jungle and the
-  nightclub look right. Not yet run with a file made by this page.
-- **The NRO is over GitHub's 100 MB** (111.9 MB), so make_release.py writes it as `MPayne3.nro.gz` (52.7 MB) with
-  `"nro_packed"` in the manifest, and the page unpacks it and checks the NRO's own SHA-256 (lib/install.js
-  `releaseNro`). Checked in a browser on 2026-12-16: unpacked and right in 0.4 s; a wrong hash is refused.
-- **Tested so far** (PC, a Chromium browser, 2026-12-05): test/sources.html, the page's own shader search over disc 1
-  served by `serve.py --test-files`, found 3,829 of the 3,829 shaders in 0.7 s; a two-disc zip from test/browser.html
-  (a scratch copy with the shaders off and a dummy NRO, three files of each disc) passed `test/check_zip.py --disc2`.
-  The page's console shows "An unknown error occurred when fetching the script" on load; the template's own page shows
-  it too. make_release.py takes the records (3,829 shaders: 34 in default.xex, 3,795 in 224 records), and the page's
-  translator runs over all of them in 22 s (test/translate.html).
-- Not published. Before publishing: no game data in release/ (the NRO of a release build carries no game shader; the
-  manifest holds hashes and offsets only) and no personal details.
+As of 2026-12-23. Not published.
+
+- **The shader tools are the port's.** wasm/renut_hlsl and wasm/uam were rebuilt from MPayne3-nx with Emscripten 6.0.11, and
+  py/, release/shader_common.h, lib/py.js's list and the cache tag (`uam110-sw8-bnx7`) follow the port. Checked over all 3,829
+  shaders of the game:
+  - the translator writes the port's HLSL for every one, and the shader table's numbers are the port's
+    (test/translate_node.mjs, test/check_translate.py);
+  - the whole chain (translator, DXC, SPIRV-Cross, the Python passes) makes every one: 3,007 are the port's GLSL byte for
+    byte; 822 differ, because the page's DXC is newer (v2025.1, the port's is 1.8.2407): 821 of them only in the numbers of
+    temporary names, and all 822 compile to the same machine code;
+  - uam gives the port's machine code byte for byte for 3,828 (test/uam_node.mjs); the native uam does not compile the last
+    one (`ps_208582F3ADE529F1`), the page's does.
+- **After a rebuild of the translator**, its script stops when a folder of the PC is in the output (assert and fmt put file
+  names in it; a user's folder has their name).
+- **Pyodide's `python_stdlib.zip`** (0.27.7, 2,360,737 bytes) is in vendor/pyodide/: its SHA-256 is the one jsDelivr publishes.
+- **The release files** are of MPayne3-nx's commit bb62360f (the locked 30 defaults, the fix for the pipeline list writer's crash):
+  release NRO md5 6c908141, 112,339,896 bytes, over GitHub's 100 MB, so it is release/MPayne3.nro.gz (52.5 MB,
+  `"nro_packed"`), which the page unpacks and checks. Made with:
+
+  ```bash
+  python tools/make_release.py --port <MPayne3-nx> --nro <its release NRO> --game <disc 1> --records <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --variants <the variant list> --version 1.0.0
+  ```
+
+  - No game data and no personal details in them: none of the 3,829 shaders is in the NRO; its text has no folder or address of
+    a person but the author's GitHub name in the title data and a font designer's address in a font's licence.
+  - 22,069 shader variants: the ones the installed package's shader cache has (tools/variants_in_cache.py), and the 146 the
+    console compiled itself in the first run of a package of this page, whose list had 20,933. The console adds them to its
+    cache by their keys alone; tools/name_cache_keys.py finds each one's shader and constants again. The pipeline list is the
+    installed package's.
+- **Tested on 2026-12-23** with both discs (extracted folders; the disc images and the DLC step were not part of it):
+  - In Node (test/full_node.mjs, 227 s) and in the built-in Chromium browser (test/browser.html, 430 s on 8 and 16 threads,
+    284 s of it the shaders): a zip of 16.1 GB. test/check_zip.py: 1,497 entries, every CRC right, the 926 files of disc 1 and
+    the 567 of disc 2 byte for byte, and both runs made the same shader files, which the manifest now names as the reference.
+  - On the console, docked, the package's four files beside the game already there: a first start without a settings file
+    reaches the main menu and writes its own; then five heavy places, 100 s each. With the first list (20,933 variants) 32 of
+    44 windows of 10 s were at 29.5 fps or more, mean 29.24, and the console compiled 146 variants. With the completed list 34
+    of 43 (79 %), mean 29.51, and 2 compiled. The installed everyday build: 37 of 44 (84 %), mean 29.55. No crash, and the
+    pictures look like the everyday build's.
+  - serve.py keeps its connections now (HTTP/1.1): with one a request, about 1 in 100 timed out and test/browser.html stopped
+    with "Failed to fetch". Only the test reads the game over HTTP; the page reads the player's files.
+- **Not tested**: other browsers, a PC with less memory (each shader worker takes about 0.5 GB), handheld with this package,
+  and a whole play-through.
+- **To publish it** (the owner's decision): commit release/, and push the repository to GitHub Pages. release/ is not in git yet.
 
 # renut_nx_ultimate_installer
 

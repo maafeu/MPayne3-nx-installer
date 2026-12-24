@@ -25,6 +25,9 @@ TYPES = {'.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'applicat
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, **TYPES}
+    # MPayne3-nx-installer (2026-12-23): connections are kept and used again. With one a request (HTTP/1.0), about 1 in 100 of
+    # the two-disc test's connections timed out (net::ERR_CONNECTION_TIMED_OUT, the page's "Failed to fetch").
+    protocol_version = 'HTTP/1.1'
     test_files = None
     test_disc2 = None
     test_packages = None
