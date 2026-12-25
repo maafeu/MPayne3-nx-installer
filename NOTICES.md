@@ -1,6 +1,8 @@
 # Third-party notices
 
-renut_nx_ultimate_installer is built from kameo-nx-installer, rr6-nx-installer and katamari-nx-installer, themselves
+MPayne3-nx-installer is made from
+[renut_nx_ultimate_installer](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_installer) by ChanseyIsTheBest
+(GPL-3.0), which is built from kameo-nx-installer, rr6-nx-installer and katamari-nx-installer, themselves
 built on [renut-nx-webinstaller](https://github.com/ChanseyIsTheBest/renut-nx-webinstaller) (GPL-3.0).
 
 | Component | Where | License |
@@ -23,5 +25,9 @@ built on [renut-nx-webinstaller](https://github.com/ChanseyIsTheBest/renut-nx-we
 `wasm/src/uam/build_wasm_uam.sh` (both from the ultimate base's sources) and `wasm/lz4.*` by `wasm/src/lz4/build.sh`
 (Emscripten 6.0.11).
 
-The licenses of the software in the NRO are listed in the port's repository, with its source code. The example's
-`icon.png` is Beautiful Katamari's artwork, © Bandai Namco Entertainment.
+The licenses of the software in the NRO are in `release/LICENSES.txt` (`tools/make_licenses.py`), which the page also puts
+into the zip, beside the NRO.
+
+Max Payne 3 is a trademark of its owner, and the game belongs to Rockstar Games and Take-Two Interactive Software.
+`icon.png` is the game's cover art, © Rockstar Games. This project is not made, endorsed or supported by them, and none of
+the licenses above covers the game.

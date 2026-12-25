@@ -150,7 +150,7 @@ change both sides together.
 | `lib/lz4b.js`, `lz4_worker.js` | the LZ4 block files (`wasm/lz4`: LZ4 1.10.0 HC) |
 | `lib/zip.js`, `sw.js` | the zip writer and the download stream |
 | `py/` | the base's Python shader tools, unchanged (`tools/sync_from_base.py`) |
-| `release/` | the NRO, `shader_common.h`, `variants.txt`, `pipeline_list.bin`, `manifest.json` |
+| `release/` | the NRO, `shader_common.h`, `variants.txt`, `pipeline_list.bin`, `manifest.json`, `LICENSES.txt` (`tools/make_licenses.py`, run after `tools/make_release.py`) |
 
 ## Testing locally
 
