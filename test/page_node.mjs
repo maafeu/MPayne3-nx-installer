@@ -1,7 +1,8 @@
 // MPayne3-nx-installer (2026-12-23): the real page (index.html, app.js, worker.js, sw.js) in a browser of this PC, used as a
 // player uses it: the disc images in its file fields, the Create button, the browser's own download. test/browser.html
 // tests the worker only, with the game read over HTTP.
-//   node test/page_node.mjs <browser.exe> <disc 1 .iso> <disc 2 .iso> <empty work folder> [--check-only] [--no-compile] [--port=8194]
+//   node test/page_node.mjs <browser.exe> <disc 1 .iso> <disc 2 .iso> <empty work folder> [--check-only] [--no-compile] [--port=8194] [--url=<page>]
+// --url tests a page that is served already (the published one) in place of this folder's own.
 // The browser (Edge or Chrome) runs without a window, with a new profile in the work folder, and is driven over its DevTools
 // port on 127.0.0.1; nothing of the user's own browser is touched. The zip goes to <work folder>/download, for
 // test/check_zip.py. First the wrong choices: a file that is no image, the discs in each other's places (the page must say so
@@ -27,13 +28,15 @@ const profile = path.join(work, 'profile'), download = path.join(work, 'download
 fs.mkdirSync(profile, { recursive: true });
 fs.mkdirSync(download, { recursive: true });
 
-const server = spawn('python', [path.join(root, 'serve.py'), String(port), root], { stdio: 'ignore' });
+const url = (process.argv.find((a) => a.startsWith('--url=')) || `--url=http://127.0.0.1:${port}/`).slice(6);
+const server = process.argv.some((a) => a.startsWith('--url=')) ? null
+  : spawn('python', [path.join(root, 'serve.py'), String(port), root], { stdio: 'ignore' });
 const browser = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
                             '--no-default-browser-check', '--disable-extensions', '--disable-sync', 'about:blank'], { stdio: 'ignore' });
 let socket = null;
 async function stop(code) {
   try { await send('Browser.close'); } catch { browser.kill(); }
-  server.kill();
+  server?.kill();
   await sleep(500);
   process.exit(code);
 }
@@ -85,11 +88,11 @@ async function main() {
     return r.result.value;
   };
   for (let i = 0; ; ++i) {  // the server may still be starting
-    if (await fetch(`http://127.0.0.1:${port}/game.json`).then((r) => r.ok, () => false)) break;
+    if (await fetch(new URL('game.json', url)).then((r) => r.ok, () => false)) break;
     if (i > 50) throw new Error('serve.py does not answer');
     await sleep(100);
   }
-  await page('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+  await page('Page.navigate', { url });
   for (let i = 0; i < 100 && !(await evaluate(`document.readyState === 'complete' && !!document.getElementById('version')?.textContent`)); ++i) await sleep(100);
   say(`page: ${await evaluate('document.title')}, ${await evaluate(`document.getElementById('version').textContent`)}`);
 

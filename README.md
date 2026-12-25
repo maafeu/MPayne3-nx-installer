@@ -1,8 +1,15 @@
 # MPayne3-nx-installer
 
 The web installer page of MPayne3-nx (Max Payne 3, Xbox 360, on the Nintendo Switch), made from
-renut_nx_ultimate_installer (below). It builds the Switch package from the player's own two discs, in their browser.
-**Not released yet** (2026-12-23): see "State" below.
+renut_nx_ultimate_installer (below). It builds the Switch package from the player's own two discs, in their browser:
+**https://maafeu.github.io/MPayne3-nx-installer/**
+
+You need your own Xbox 360 copy of the game (both discs, as `.iso` files or extracted folders), a Switch with custom
+firmware and Sphaira, about 17 GB free on the PC and the SD card, and a Chromium browser (Edge, Chrome). Nothing is uploaded:
+the page reads the discs on your PC. The port's source is [MPayne3-nx](https://github.com/maafeu/MPayne3-nx).
+
+Not affiliated with Rockstar Games, Take-Two, Microsoft or Nintendo. This repository holds no disc files of the game; the
+program in `release/` is the port, which holds the game's own code in recompiled form and does not run without the discs.
 
 What differs from the template:
 
@@ -21,12 +28,12 @@ What differs from the template:
   every read would pay a decode on the console's CPU (MPayne3-nx docs/MPayne3-notes.md, "Media").
 - py/ and release/shader_common.h are the port's (`python tools/sync_from_base.py --base <MPayne3-nx>`).
 - The icon is the port's cover art.
-- **The DLC step is off** (`"dlc": false` in game.json, the owner's decision of 2026-12-24): the game's DLC is for its
+- **The DLC step is off** (`"dlc": false` in game.json, since 2026-12-24): the game's DLC is for its
   multiplayer, which nobody has tested in this port, and there are no packages here to test the step with. `true` shows it again.
 
 ## State
 
-As of 2026-12-23. Not published.
+Version 0.1.0, 2026-12-25.
 
 - **The shader tools are the port's.** wasm/renut_hlsl and wasm/uam were rebuilt from MPayne3-nx with Emscripten 6.0.11, and
   py/, release/shader_common.h, lib/py.js's list and the cache tag (`uam110-sw8-bnx7`) follow the port. Checked over all 3,829
@@ -46,7 +53,8 @@ As of 2026-12-23. Not published.
   `"nro_packed"`), which the page unpacks and checks. Made with:
 
   ```bash
-  python tools/make_release.py --port <MPayne3-nx> --nro <its release NRO> --game <disc 1> --records <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --variants <the variant list> --version 1.0.0
+  python tools/make_release.py --port <MPayne3-nx> --nro <its release NRO> --game <disc 1> --records <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --variants <the variant list> --version 0.1.0
+  python tools/make_licenses.py --port <MPayne3-nx> --source-url https://github.com/maafeu/MPayne3-nx
   ```
 
   - No game data and no personal details in them: none of the 3,829 shaders is in the NRO; its text has no folder or address of
@@ -74,7 +82,7 @@ As of 2026-12-23. Not published.
     Wrong choices (no image, the discs in each other's places) are refused with the button off.
 - **Not tested**: browsers that are not Chromium, a PC with less memory (each shader worker takes about 0.5 GB),
   handheld with this package, and a whole play-through.
-- **To publish it** (the owner's decision): commit release/, and push the repository to GitHub Pages. release/ is not in git yet.
+- **Published** with GitHub Pages from the main branch, the repository's root (`.nojekyll`: the files are served as they are).
 
 # renut_nx_ultimate_installer
 
