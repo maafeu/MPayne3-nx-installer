@@ -1,0 +1,2 @@
+# every file as it is: release/manifest.json names their SHA-256, and git on Windows would change the line ends
+* -text
