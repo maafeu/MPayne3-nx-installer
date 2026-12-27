@@ -1,11 +1,11 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "builds": [
     {
       "edition": "Xbox 360 disc",
       "xex_sha256": "95e5fba57aa7024016c7e9f56156be9997bf81a1c6f04cdca8c576cce7a55a50",
       "nro": "MPayne3.nro",
-      "nro_sha256": "e25f439abe2b68de32bcd9eb9aab0054b62fa9609da4798a3d8bb22183f7b2ac",
+      "nro_sha256": "af49d437f8fb9d61cda38182f62b58dd58f3856098bf0a5b80d5e575768a90fa",
       "nro_packed": "MPayne3.nro.gz",
       "shaders": {
         "image_sha256": [
@@ -21049,7 +21049,7 @@
         {
           "path": "LICENSES.txt",
           "source": "LICENSES.txt",
-          "sha256": "1711d1b41a3466adf35bd844b08fbf9c9bbaeddfdeaf63b42ad94f3877d9ef36"
+          "sha256": "c14375681bd72d52b2f1ba288a9024e54f3830c0770119a2d6241266c712897d"
         }
       ],
       "deko3d_glsl_sha256": "852dc3074407de134e5afb83de36e1c4c1a1d2362792d012dc4ed9136323e769",

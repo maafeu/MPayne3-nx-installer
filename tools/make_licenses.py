@@ -6,7 +6,7 @@ release/manifest.json (the page then puts it beside the NRO in the zip).
 
 What is listed is what the Switch build compiles or links (ninja -t deps and the link line of its build folder), not every
 library in the port's sdk/thirdparty. The texts are the port's own copies; the ones it does not carry (libnx, zlib, the
-SIL Open Font License) are in tools/licenses/. The layout follows the ultimate base's installers.
+SIL Open Font License, MPayne2-nx's) are in tools/licenses/. The layout follows the ultimate base's installers.
 """
 import argparse
 import hashlib
@@ -43,6 +43,7 @@ OVERVIEW = [
     ('nfsmw-nx, by StevensND (the Horizon layer of the SDK)', 'GPL-3.0, BSD-3-Clause (SDK parts)'),
     ('NFSMW Recompiled, by madelrandel-blip', 'GPL-3.0'),
     ('reNut, by reNut and masterspike52 (the Direct3D-level renderer)', "used with its author's permission"),
+    ('MPayne2-nx, by sp00nz and maafeu (the sensor code of gyro aiming)', 'MIT'),
     ('lsfg-deko3d, by PalindromicBreadLoaf (frame generation, off)', 'GPL-3.0-or-later'),
     ('MAKO Scaler, by Eugenio Segala and contributors (one upscale filter)', 'GPL-3.0-or-later'),
     ('ReXGlue SDK, by Tom Clay, with portions from Xenia (Ben Vanik and the Xenia project contributors)', 'BSD-3-Clause'),
@@ -109,6 +110,7 @@ def sections(port, url):
          'reNut, https://github.com/masterspike52/reNut, by reNut and masterspike52. It has no license file; its author permits\n'
          'these ports to reuse it. Its adaptation is part of the source of MPayne3-nx, under the license above.'),
         ('ReXGlue SDK (BSD-3-Clause)', read(os.path.join(port, 'sdk', 'LICENSE'))),
+        ('MPayne2-nx (MIT)', own('MPayne2-nx.txt')),
         ('plume (MIT)', read(a('plume', 'LICENSE'))),
         ('XenosRecomp (MIT)', read(a('reblue-XenosRecomp', 'LICENSE.md'))),
         ('deko3d (zlib License)', comment('C:/devkitPro/libnx/include/deko3d.h', 'Copyright (C)', 'distribution.')),

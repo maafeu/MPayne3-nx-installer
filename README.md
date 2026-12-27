@@ -33,7 +33,8 @@ What differs from the template:
 
 ## State
 
-Version 0.1.0, 2026-12-25.
+Version 0.2.0, 2026-12-26: the port's two new options, gyro aiming and skipping cutscenes, both off by default. Only the NRO is
+new: the shader tools, the variant list and the pipeline list are 0.1.0's, so an update needs only `MPayne3.nro` out of the zip.
 
 - **The shader tools are the port's.** wasm/renut_hlsl and wasm/uam were rebuilt from MPayne3-nx with Emscripten 6.0.11, and
   py/, release/shader_common.h, lib/py.js's list and the cache tag (`uam110-sw8-bnx7`) follow the port. Checked over all 3,829
@@ -48,12 +49,11 @@ Version 0.1.0, 2026-12-25.
 - **After a rebuild of the translator**, its script stops when a folder of the PC is in the output (assert and fmt put file
   names in it; a user's folder has their name).
 - **Pyodide's `python_stdlib.zip`** (0.27.7, 2,360,737 bytes) is in vendor/pyodide/: its SHA-256 is the one jsDelivr publishes.
-- **The release files** are of MPayne3-nx's commit bb62360f (the locked 30 defaults, the fix for the pipeline list writer's crash):
-  release NRO md5 6c908141, 112,339,896 bytes, over GitHub's 100 MB, so it is release/MPayne3.nro.gz (52.5 MB,
-  `"nro_packed"`), which the page unpacks and checks. Made with:
+- **The release files** are of MPayne3-nx's version 0.2.0: release NRO md5 5a64b362, 112,409,528 bytes, over GitHub's 100 MB, so
+  it is release/MPayne3.nro.gz (52.6 MB, `"nro_packed"`), which the page unpacks and checks. Made with:
 
   ```bash
-  python tools/make_release.py --port <MPayne3-nx> --nro <its release NRO> --game <disc 1> --records <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --variants <the variant list> --version 0.1.0
+  python tools/make_release.py --port <MPayne3-nx> --nro <its release NRO> --game <disc 1> --records <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --variants <the variant list> --version 0.2.0
   python tools/make_licenses.py --port <MPayne3-nx> --source-url https://github.com/maafeu/MPayne3-nx
   ```
 
@@ -63,7 +63,11 @@ Version 0.1.0, 2026-12-25.
     console compiled itself in the first run of a package of this page, whose list had 20,933. The console adds them to its
     cache by their keys alone; tools/name_cache_keys.py finds each one's shader and constants again. The pipeline list is the
     installed package's.
-- **Tested on 2026-12-23** with both discs, as extracted folders and as `.iso` images (without DLC):
+- **0.2.0 tested on 2026-12-26**: the whole build in Node from both `.iso` images (334 s): 1,497 entries, every game file as on the
+  discs, both shader files the same as 0.1.0's. That package's NRO with its shader files ran in the Ryujinx emulator to the
+  menu and into chapter 7, with cutscene skipping on: picture normal, the movie and the scene skipped. Not run: this NRO on a
+  console (the same source in the console's own build form was, docked), and gyro aiming with a real controller.
+- **0.1.0 tested on 2026-12-23** with both discs, as extracted folders and as `.iso` images (without DLC):
   - In Node (test/full_node.mjs, 227 s) and in the built-in Chromium browser (test/browser.html, 430 s on 8 and 16 threads,
     284 s of it the shaders): a zip of 16.1 GB. test/check_zip.py: 1,497 entries, every CRC right, the 926 files of disc 1 and
     the 567 of disc 2 byte for byte, and both runs made the same shader files, which the manifest now names as the reference.
