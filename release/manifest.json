@@ -1,11 +1,11 @@
 {
-  "version": "0.2.1",
+  "version": "0.2.2",
   "builds": [
     {
       "edition": "Xbox 360 disc",
       "xex_sha256": "95e5fba57aa7024016c7e9f56156be9997bf81a1c6f04cdca8c576cce7a55a50",
       "nro": "MPayne3.nro",
-      "nro_sha256": "a84fb1ade54c3f82fd5e92ea210351ba6df19d8bc45bf3849bde6d6cec4de4c0",
+      "nro_sha256": "0cdce126350f189cb980158c5be5e360c66ac9996a46342ca47e03375fef7490",
       "nro_packed": "MPayne3.nro.gz",
       "shaders": {
         "image_sha256": [
