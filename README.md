@@ -33,7 +33,7 @@ What differs from the template:
 
 ## State
 
-Version 0.2.2, 2026-12-30: a guard against a rare crash, a crash file that says more, and the renderer's speed that 0.2.1 had lost. Only the NRO is new since 0.1.0: the shader tools, the variant list and the pipeline list are the same, so an
+Version 0.2.3, 2027-01-02: the frame rate no longer falls while painkillers work, in some scenes with ghost trails and in the main menu. Only the NRO is new since 0.1.0: the shader tools, the variant list and the pipeline list are the same, so an
 update needs only `MPayne3.nro` out of the zip.
 
 - **The shader tools are the port's.** wasm/renut_hlsl and wasm/uam were rebuilt from MPayne3-nx with Emscripten 6.0.11, and
@@ -49,11 +49,11 @@ update needs only `MPayne3.nro` out of the zip.
 - **After a rebuild of the translator**, its script stops when a folder of the PC is in the output (assert and fmt put file
   names in it; a user's folder has their name).
 - **Pyodide's `python_stdlib.zip`** (0.27.7, 2,360,737 bytes) is in vendor/pyodide/: its SHA-256 is the one jsDelivr publishes.
-- **The release files** are of MPayne3-nx's version 0.2.2: release NRO md5 c6cb2227, 112,458,680 bytes, over GitHub's 100 MB, so
+- **The release files** are of MPayne3-nx's version 0.2.3: release NRO md5 3b55ba30, 112,434,104 bytes, over GitHub's 100 MB, so
   it is release/MPayne3.nro.gz (52.6 MB, `"nro_packed"`), which the page unpacks and checks. Made with:
 
   ```bash
-  python tools/make_release.py --port <MPayne3-nx> --nro <its release NRO> --game <disc 1> --records <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --variants <the variant list> --version 0.2.2
+  python tools/make_release.py --port <MPayne3-nx> --nro <its release NRO> --game <disc 1> --records <MPayne3-nx>/out/mpayne3_shader_files.json --pipeline-list <the console's pipeline_list.bin> --variants <the variant list> --version 0.2.3
   python tools/make_licenses.py --port <MPayne3-nx> --source-url https://github.com/maafeu/MPayne3-nx
   ```
 
@@ -63,6 +63,10 @@ update needs only `MPayne3.nro` out of the zip.
     console compiled itself in the first run of a package of this page, whose list had 20,933. The console adds them to its
     cache by their keys alone; tools/name_cache_keys.py finds each one's shader and constants again. The pipeline list is the
     installed package's.
+- **0.2.3 tested on 2027-01-02**: the whole build in Node from both `.iso` images (453 s): 1,497 entries, every game file as on the
+  discs, both shader files the same as 0.1.0's. The release NRO with that zip's shader files in Ryujinx: painkillers used in a fight, the 3D at
+  504 lines all through, picture right, no crash. The same source in the console's own build form ran in handheld on a console: 30.0 frames a
+  second while painkillers work and in the main menu, 20 to 27 and 24 with the fix switched off. Not run: this NRO on a console, and the fix docked.
 - **0.2.2 tested on 2026-12-30**: the whole build in Node from both `.iso` images (463 s, with the emulator running beside it): 1,497
   entries, every game file as on the discs, both shader files the same as 0.1.0's. The release NRO with that zip's shader files in Ryujinx at 504 lines (level 19): picture right, no crash. The same source in the
   console's own build form ran docked on a console in five heavy places: no crash, 29.6 frames a second on average. Not run: this NRO on a
@@ -93,7 +97,7 @@ update needs only `MPayne3.nro` out of the zip.
     fewer than from the folder: achievements/names.toml, which the PC build had written there and the game does not read.
     Wrong choices (no image, the discs in each other's places) are refused with the button off.
 - **Not tested**: browsers that are not Chromium, a PC with less memory (each shader worker takes about 0.5 GB),
-  handheld with this package, and a whole play-through.
+  and handheld with this package.
 - **Published** with GitHub Pages from the main branch, the repository's root (`.nojekyll`: the files are served as they are).
 
 # renut_nx_ultimate_installer
